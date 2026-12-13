@@ -1,26 +1,292 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Class-based dark mode: <html class="dark"> */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------
+   Design tokens. Change colours here only; components use the
+   semantic Tailwind names mapped in @theme below (bg-surface,
+   text-muted, border-line, bg-primary, text-success, ...).
+   ------------------------------------------------------------------ */
+:root,
+.light {
+  /* Midnight Blue · light (.light forces light colours inside a dark page, e.g. previews) */
+  --canvas: #f4f7fb;        /* page background */
+  --surface: #ffffff;       /* cards, sidebar, header, modals */
+  --subtle: #eef2f8;        /* table heads, hovers, inset areas */
+  --line: #e3e8f0;          /* borders and dividers */
+  --line-strong: #cdd5e1;   /* input borders */
+  --fg: #0b1324;            /* main text */
+  --muted: #5b6b84;         /* secondary text */
+  --faint: #94a3b8;         /* placeholders, disabled */
+
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-soft: #eaf1ff;
+  --primary-fg: #ffffff;
+
+  /* Market colours: success = price up / buy, danger = price down / sell */
+  --success: #16a34a;
+  --success-soft: #e9f9ef;
+  --danger: #dc2626;
+  --danger-soft: #fdecec;
+  --warning: #d97706;
+  --warning-soft: #fff6e5;
+  --info: #0891b2;
+  --info-soft: #e6f7fb;
+
+  --ring: rgb(37 99 235 / 0.22);
+  --overlay: rgb(11 19 36 / 0.5);
+  --shadow-card: 0 1px 2px rgb(11 19 36 / 0.04), 0 2px 6px rgb(11 19 36 / 0.04);
+  --shadow-pop: 0 16px 40px -12px rgb(11 19 36 / 0.22), 0 4px 10px -4px rgb(11 19 36 / 0.08);
+
+  color-scheme: light;
+}
+
+.dark {
+  /* Midnight Blue · dark */
+  --canvas: #0a0f1c;
+  --surface: #111827;
+  --subtle: #172033;
+  --line: #1f2a3d;
+  --line-strong: #2b3850;
+  --fg: #e6ebf5;
+  --muted: #8d9bb5;
+  --faint: #5d6b85;
+
+  --primary: #3b82f6;
+  --primary-hover: #60a5fa;
+  --primary-soft: rgb(59 130 246 / 0.15);
+  --primary-fg: #ffffff;
+
+  --success: #22c55e;
+  --success-soft: rgb(34 197 94 / 0.13);
+  --danger: #ef4444;
+  --danger-soft: rgb(239 68 68 / 0.13);
+  --warning: #f59e0b;
+  --warning-soft: rgb(245 158 11 / 0.13);
+  --info: #22d3ee;
+  --info-soft: rgb(34 211 238 / 0.12);
+
+  --ring: rgb(59 130 246 / 0.35);
+  --overlay: rgb(2 6 16 / 0.7);
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.015);
+  --shadow-pop: 0 20px 48px -12px rgb(0 0 0 / 0.7);
+
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-fg: var(--primary-fg);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  --color-ring: var(--ring);
+  --color-overlay: var(--overlay);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  background: var(--canvas);
+  color: var(--fg);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Thin, theme-aware scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+/* Native date/time pickers follow the theme */
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.6;
+}
+.dark input[type="date"]::-webkit-calendar-picker-indicator,
+.dark input[type="time"]::-webkit-calendar-picker-indicator,
+.dark input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
+
+/* Marquee for the notification ticker */
+@keyframes marquee {
+  from { transform: translateX(100%); }
+  to { transform: translateX(-100%); }
+}
+.animate-marquee {
+  animation: marquee 28s linear infinite;
+}
+
+/* Market ticker: two copies of the list scroll left in a loop */
+@keyframes ticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.animate-ticker {
+  animation: ticker 45s linear infinite;
+}
+.animate-ticker:hover {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-ticker, .animate-marquee { animation: none; }
+}
+
+/* ------------------------------------------------------------------
+   Motion. Short, subtle and consistent (150–250 ms, ease-out).
+   ------------------------------------------------------------------ */
+@theme {
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --animate-fade-in: fade-in 0.2s var(--ease-out-soft) both;
+  --animate-fade-out: fade-out 0.15s ease-in both;
+  --animate-pop-in: pop-in 0.18s var(--ease-out-soft) both;
+  --animate-pop-out: pop-out 0.12s ease-in both;
+  --animate-slide-up: slide-up 0.25s var(--ease-out-soft) both;
+  --animate-slide-down-out: slide-down-out 0.18s ease-in both;
+  --animate-rise-in: rise-in 0.3s var(--ease-out-soft) backwards;
+  --animate-toast-in: toast-in 0.3s var(--ease-out-soft) both;
+  --animate-page-in: page-in 0.32s var(--ease-out-soft) backwards;
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+  --animate-progress: progress 1.1s ease-in-out infinite;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes fade-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes pop-out {
+    from { opacity: 1; transform: scale(1); }
+    to { opacity: 0; transform: scale(0.97); }
+  }
+  @keyframes slide-up {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes slide-down-out {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(24px); }
+  }
+  @keyframes rise-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes page-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes shimmer {
+    from { background-position: 150% 0; }
+    to { background-position: -50% 0; }
+  }
+  @keyframes progress {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(250%); }
+  }
+  @keyframes toast-in {
+    from { opacity: 0; transform: translateX(16px) scale(0.98); }
+    to { opacity: 1; transform: translateX(0) scale(1); }
+  }
+}
+
+/* Smooth height open/close: <div class="reveal" data-open> <div>content</div> </div> */
+.reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.25s var(--ease-out-soft), opacity 0.2s ease;
+  opacity: 0;
+}
+.reveal[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.reveal > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Theme switch: no per-element transitions while the colours swap ... */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
+/* ... then the new theme is revealed in a circle growing from the clicked
+   toggle (View Transitions API). The old screen stays frozen underneath. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: theme-reveal 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+@keyframes theme-reveal {
+  from { clip-path: circle(0px at var(--theme-x, 100%) var(--theme-y, 0%)); }
+  to { clip-path: circle(var(--theme-r, 150vmax) at var(--theme-x, 100%) var(--theme-y, 0%)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Keyboard focus: one consistent ring for anything tabbable that
+   doesn't draw its own. Mouse clicks don't show it (:focus-visible).
+   ------------------------------------------------------------------ */
+@layer base {
+  :where(a, button, [role="button"], [role="tab"], [role="option"], [role="menuitem"], [tabindex]):focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+/* Skeleton shimmer: a soft highlight sweeping across the placeholder */
+.skeleton {
+  background: linear-gradient(90deg, var(--subtle) 25%, color-mix(in oklab, var(--subtle), var(--surface) 55%) 50%, var(--subtle) 75%);
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
 }
