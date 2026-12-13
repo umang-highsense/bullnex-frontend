@@ -55,7 +55,8 @@ const allItems: NavItem[] = [
       { name: "Master", href: "/master" },
       { name: "Dealer", href: "/dealer" },
       { name: "Broker", href: "/broker" },
-      { name: "Create Account", href: "/createaccount" },
+      { name: "New Create Design", href: "/createaccount" },
+      { name: "Old Create Design", href: "/createaccount-old" },
     ],
   },
   {
