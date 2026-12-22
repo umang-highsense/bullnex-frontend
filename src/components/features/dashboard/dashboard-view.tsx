@@ -36,7 +36,7 @@ import {
   rejectionLogs,
   systemAlerts,
 } from "@/lib/mock/dashboard";
-import { cn, formatAmount, formatCurrency, formatPercent, pnlClass } from "@/lib/utils";
+import { cn, formatAmount, formatCurrency, formatDateTime, formatPercent, pnlClass } from "@/lib/utils";
 
 const watchSymbols = ["NIFTY", "GOLD", "XAUUSD"];
 
@@ -264,7 +264,7 @@ function ActivityTabs() {
           rowKey={(r) => r.id}
           pageSize={5}
           columns={[
-            { key: "time", header: "Time", sortable: true },
+            { key: "time", header: "Time", sortable: true, cell: (r) => <span className="whitespace-nowrap">{formatDateTime(r.time)}</span> },
             { key: "client", header: "Client", sortable: true, className: "font-medium" },
             { key: "message", header: "Message" },
             { key: "m2m", header: "M2M", align: "right", sortable: true, cell: (r) => money(r.m2m) },
@@ -282,7 +282,7 @@ function ActivityTabs() {
           columns={[
             { key: "symbol", header: "Symbol", className: "font-medium" },
             { key: "market", header: "Market", cell: (r) => <Badge>{r.market}</Badge> },
-            { key: "time", header: "Time" },
+            { key: "time", header: "Time", cell: (r) => <span className="whitespace-nowrap">{formatDateTime(r.time)}</span> },
             { key: "client", header: "Client" },
             { key: "type", header: "Trade Type", cell: (r) => <StatusBadge status={r.type.split(" ")[0]} /> },
             { key: "message", header: "Message" },
@@ -297,7 +297,7 @@ function ActivityTabs() {
           rowKey={(r) => r.id}
           pageSize={5}
           columns={[
-            { key: "time", header: "Date Time" },
+            { key: "time", header: "Date Time", cell: (r) => <span className="whitespace-nowrap">{formatDateTime(r.time)}</span> },
             { key: "client", header: "Client" },
             { key: "segment", header: "Segment", cell: (r) => <Badge>{r.segment}</Badge> },
             { key: "script", header: "Script", className: "font-medium" },
@@ -316,7 +316,7 @@ function ActivityTabs() {
           rowKey={(r) => r.id}
           pageSize={5}
           columns={[
-            { key: "time", header: "Date Time" },
+            { key: "time", header: "Date Time", cell: (r) => <span className="whitespace-nowrap">{formatDateTime(r.time)}</span> },
             { key: "code", header: "Code", className: "font-medium" },
             { key: "ledger", header: "Ledger Balance", align: "right", cell: (r) => formatAmount(r.ledger) },
             { key: "lossAlert", header: "Loss Alert", align: "right", cell: (r) => `${r.lossAlert}%` },
@@ -335,7 +335,7 @@ function ActivityTabs() {
           pageSize={5}
           columns={[
             { key: "symbol", header: "Symbol", className: "font-medium" },
-            { key: "time", header: "Time" },
+            { key: "time", header: "Time", cell: (r) => <span className="whitespace-nowrap">{formatDateTime(r.time)}</span> },
             { key: "client", header: "Client" },
             { key: "status", header: "Status", cell: (r) => <StatusBadge status={r.status} /> },
           ]}
@@ -352,7 +352,7 @@ function ActivityTabs() {
             { key: "device", header: "Device" },
             { key: "code", header: "Code", className: "font-medium" },
             { key: "message", header: "Message" },
-            { key: "time", header: "Date & Time" },
+            { key: "time", header: "Date & Time", cell: (r) => <span className="whitespace-nowrap">{formatDateTime(r.time)}</span> },
             { key: "ip", header: "IP", className: "text-muted" },
           ] satisfies Column<(typeof systemAlerts)[number]>[]}
         />

@@ -27,7 +27,6 @@ import {
   type BrokerCommission,
   type BrokerageType,
   type CommissionRow,
-  type MarginMode,
   type MarginType,
   type ScriptLimitRow,
   type SegmentSettings as SegmentSettingsValue,
@@ -41,7 +40,6 @@ export interface SegmentSettingsProps {
   value: SegmentSettingsValue;
   onChange: (patch: Partial<SegmentSettingsValue>) => void;
   accountType: AccountType | "";
-  marginMode: MarginMode;
   /** Brokers chosen in the Broker Details step (client accounts). */
   brokers: { id: string; label: string }[];
 }
@@ -57,7 +55,7 @@ const unitFor = (t: BrokerageType) => (t === "PERCENTAGE" ? "%" : t === "LOT" ? 
  * Brokerage, Margin and Other details for one market segment.
  * Driven by SEGMENT_CONFIG so all 8 segments share this component.
  */
-export function SegmentSettings({ segment, value, onChange, accountType, marginMode, brokers }: SegmentSettingsProps) {
+export function SegmentSettings({ segment, value, onChange, accountType, brokers }: SegmentSettingsProps) {
   const toast = useToast();
   const [tab, setTab] = useState("brokerage");
   const cfg = SEGMENT_CONFIG[segment];
@@ -65,7 +63,7 @@ export function SegmentSettings({ segment, value, onChange, accountType, marginM
 
   const brokerageTypes = isClient ? cfg.clientBrokerageTypes : cfg.dealerBrokerageTypes;
   const brokerageType = brokerageTypes.includes(value.brokerageType) ? value.brokerageType : brokerageTypes[0];
-  const marginTypes: MarginType[] = marginMode === "PRO" ? [...cfg.marginTypes, "leverage"] : cfg.marginTypes;
+  const marginTypes = cfg.marginTypes;
   const marginType = marginTypes.includes(value.marginType) ? value.marginType : marginTypes[0];
   const scripts = SEGMENT_SCRIPTS[segment];
   const unit = unitFor(brokerageType);
@@ -212,27 +210,19 @@ export function SegmentSettings({ segment, value, onChange, accountType, marginM
           <TabPanel value="margin" className="space-y-5">
             <FormGrid cols={2}>
               {importField}
-              <Field label="Margin type" hint={marginMode === "NORMAL" ? "Leverage is available in Pro mode" : undefined}>
-                <SegmentedControl
-                  options={marginTypes.map((t) => ({ value: t, label: marginTypeLabel[t] }))}
-                  value={marginType}
-                  onChange={(v) => onChange({ marginType: v as MarginType })}
-                  className="w-full"
-                />
-              </Field>
+              {marginTypes.length > 1 && (
+                <Field label="Margin type">
+                  <SegmentedControl
+                    options={marginTypes.map((t) => ({ value: t, label: marginTypeLabel[t] }))}
+                    value={marginType}
+                    onChange={(v) => onChange({ marginType: v as MarginType })}
+                    className="w-full"
+                  />
+                </Field>
+              )}
             </FormGrid>
 
-            {marginType === "leverage" ? (
-              <FormGrid cols={2}>
-                <Field label="Total × intraday">
-                  <NumInput min={0} placeholder="143998900" value={value.intradayMultiplier} onChange={(e) => onChange({ intradayMultiplier: e.target.value })} />
-                </Field>
-                <Field label="Total × delivery">
-                  <NumInput min={0} placeholder="143998900" value={value.deliveryMultiplier} onChange={(e) => onChange({ deliveryMultiplier: e.target.value })} />
-                </Field>
-              </FormGrid>
-            ) : (
-              <FormGrid cols={2}>
+            <FormGrid cols={2}>
                 <Field label={marginType === "amount" ? "Total amount wise" : "Total lot wise"}>
                   <NumInput
                     min={0}
@@ -246,7 +236,6 @@ export function SegmentSettings({ segment, value, onChange, accountType, marginM
                   <NumInput min={0} value={value.freeSpace} onChange={(e) => onChange({ freeSpace: e.target.value })} />
                 </Field>
               </FormGrid>
-            )}
 
             <div>
               <SubHeading>Script limits</SubHeading>

@@ -10,9 +10,8 @@ import { allAccounts } from "./users";
 /* ------------------------------------------------------------------ */
 
 export type TxnType = "CREDIT" | "DEBIT";
-export type MarginMode = "NORMAL" | "PRO";
 export type BrokerageType = "FIX" | "PERCENTAGE" | "LOT";
-export type MarginType = "lot" | "amount" | "leverage";
+export type MarginType = "lot" | "amount";
 export type LqvType = "LOT" | "QTY" | "VALUE";
 
 export interface BrokerRow {
@@ -61,8 +60,6 @@ export interface SegmentSettings {
   marginType: MarginType;
   marginValue: string;
   freeSpace: string;
-  intradayMultiplier: string;
-  deliveryMultiplier: string;
   scriptLimits: ScriptLimitRow[];
   /* Other */
   minRateScriptBlock: string;
@@ -104,7 +101,6 @@ export interface AccountFormValues {
   accountLimit: string;
   marketAccess: Segment[];
 
-  marginMode: MarginMode;
   toggles: Record<UserToggleKey, boolean>;
   orderLimitMin: string;
   orderLimitMax: string;
@@ -118,8 +114,6 @@ export interface AccountFormValues {
   tradeSquareTime: string;
   userMarketAccess: Segment[];
   segmentMargin: string;
-  intradayMargin: string;
-  deliveryMargin: string;
 
   brokers: BrokerRow[];
   segments: Record<Segment, SegmentSettings>;
@@ -153,8 +147,6 @@ export function defaultSegmentSettings(seg: Segment): SegmentSettings {
     marginType: "lot",
     marginValue: "",
     freeSpace: "143998900",
-    intradayMultiplier: "",
-    deliveryMultiplier: "",
     scriptLimits: [newScriptLimitRow(`${seg}-s0`)],
     minRateScriptBlock: "30",
     scriptAccess: "allow",
@@ -181,7 +173,6 @@ export function emptyAccountForm(type: AccountType | "" = ""): AccountFormValues
     notes: "",
     accountLimit: "",
     marketAccess: [],
-    marginMode: "NORMAL",
     toggles: {
       orderBetweenHighLow: true,
       intradayAutoSquareUp: false,
@@ -205,8 +196,6 @@ export function emptyAccountForm(type: AccountType | "" = ""): AccountFormValues
     tradeSquareTime: "",
     userMarketAccess: [],
     segmentMargin: "",
-    intradayMargin: "",
-    deliveryMargin: "",
     brokers: [{ id: "broker-0", broker: "", partnership: "", active: false }],
     segments: Object.fromEntries(SEGMENTS.map((s) => [s, defaultSegmentSettings(s)])) as Record<Segment, SegmentSettings>,
   };

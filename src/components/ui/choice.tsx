@@ -194,7 +194,7 @@ export function Switch({
 
 /* ---------------- Segmented control ---------------- */
 
-/** Compact toggle between 2-4 values: Buy/Sell, Credit/Debit, Normal/Pro... */
+/** Compact toggle between 2-4 values: Buy/Sell, Credit/Debit, Cr/Dr... */
 export function SegmentedControl({
   options,
   value,

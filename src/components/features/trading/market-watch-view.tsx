@@ -30,7 +30,7 @@ import {
   toWatchRow,
   type WatchRow,
 } from "@/lib/mock/trading";
-import { cn, formatPercent, pnlClass } from "@/lib/utils";
+import { cn, formatDateTime, formatPercent, pnlClass } from "@/lib/utils";
 import { AddScriptModal } from "./add-script-modal";
 import { fmtChange, fmtCompact, fmtPrice } from "./format";
 import { OrderTicketModal, type Quote, type Side } from "./order-ticket-modal";
@@ -306,7 +306,7 @@ export function MarketWatchView() {
     ...(hasOI
       ? [{ key: "oi", header: "OI", align: "right" as const, sortable: true, cell: (r: LiveRow) => fmtCompact(r.oi) }]
       : []),
-    { key: "lastTradeTime", header: "LTT", cell: (r) => <span className="text-xs text-muted">{r.lastTradeTime}</span> },
+    { key: "lastTradeTime", header: "LTT", cell: (r) => <span className="whitespace-nowrap text-xs text-muted">{formatDateTime(r.lastTradeTime)}</span> },
     {
       key: "remove",
       header: "",

@@ -11,7 +11,6 @@ const s = (v: FieldValue | undefined) => (Array.isArray(v) ? v.join(", ") : (v ?
 
 const fields: FieldDef[] = [
   { name: "type", label: "Type", type: "segmented", options: ["Notification", "Marquee"] },
-  { name: "mode", label: "Mode", type: "segmented", options: ["Normal", "Pro"] },
   { name: "accountTypes", label: "Account Types", type: "multiselect", options: ACCOUNT_ROLES, required: true, placeholder: "Select account types" },
   { name: "title", label: "Title", type: "text", placeholder: "Enter title", required: true },
   { name: "startDate", label: "Start Date", type: "date", required: true },
@@ -31,7 +30,6 @@ function Preview({ values }: { values: FormValues }) {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted">Live preview</p>
         <div className="flex flex-wrap items-center gap-1.5">
-          <Badge tone={values.mode === "Pro" ? "warning" : "info"}>{s(values.mode) || "Normal"}</Badge>
           {audience.length ? audience.map((a) => <Badge key={a}>{a}</Badge>) : <Badge>No audience</Badge>}
         </div>
       </div>
@@ -82,7 +80,7 @@ export function NotificationMarqueeView() {
       initialRows={notificationRecords}
       rowLabel={(r) => s(r.values.title)}
       tableTitle="Announcements"
-      tableFields={["type", "title", "message", "accountTypes", "mode"]}
+      tableFields={["type", "title", "message", "accountTypes"]}
       renderPreview={(values) => <Preview values={values} />}
       cells={{
         type: (r) => (
@@ -99,7 +97,6 @@ export function NotificationMarqueeView() {
             ))}
           </div>
         ),
-        mode: (r) => <Badge tone={r.values.mode === "Pro" ? "warning" : "neutral"}>{s(r.values.mode)}</Badge>,
       }}
       extraColumns={[
         {

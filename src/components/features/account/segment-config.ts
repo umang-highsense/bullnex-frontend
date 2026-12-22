@@ -14,8 +14,8 @@ export interface SegmentConfig {
   dealerBrokerageTypes: BrokerageType[];
   /** Dealer path shows "Min % wise" and "Min lot wise" brokerage inputs. */
   dealerMinFields: boolean;
-  /** Margin types (leverage is added in Pro mode). */
-  marginTypes: Exclude<MarginType, "leverage">[];
+  /** Margin types offered for this segment. */
+  marginTypes: MarginType[];
   /** Script limit rows have an L/Q/V selector. */
   lqv: boolean;
   /** Script limit rows have a Strike field (options / international). */
@@ -118,5 +118,4 @@ export const brokerageTypeLabel: Record<BrokerageType, string> = {
 export const marginTypeLabel: Record<MarginType, string> = {
   lot: "Lot",
   amount: "Amount",
-  leverage: "Leverage",
 };

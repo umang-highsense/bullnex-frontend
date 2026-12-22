@@ -187,7 +187,6 @@ export interface Position {
   sellQty: number;
   sellAvg: number;
   ltp: number;
-  mode: "NORMAL" | "PRO";
 }
 
 const positionScripts = SCRIPT_UNIVERSE.filter((s) => ["NSE", "MCX", "NOPT", "MOPT", "NCDS"].includes(s.segment));
@@ -222,7 +221,6 @@ export const POSITIONS: Position[] = (() => {
         sellQty: sellLots * s.lotSize,
         sellAvg: roundTo(s.ltp * (1 + (r() - 0.45) * 0.03), step),
         ltp: s.ltp,
-        mode: r() > 0.3 ? "NORMAL" : "PRO",
       });
     }
   });
@@ -274,7 +272,6 @@ export interface Trade {
   tid: string;
   addedBy: string;
   ip: string;
-  mode: "NORMAL" | "PRO";
   status: "Executed" | "Pending";
 }
 
@@ -322,7 +319,6 @@ export const TRADES: Trade[] = (() => {
       tid: `TID${(880000 + Math.floor(r() * 99999)).toString()}`,
       addedBy: pick(r, ADDED_BY),
       ip: pick(r, IPS),
-      mode: r() > 0.3 ? "NORMAL" : "PRO",
       status: pending ? "Pending" : "Executed",
     } satisfies Trade;
   });
@@ -330,7 +326,7 @@ export const TRADES: Trade[] = (() => {
 
 /* ---------------- Margin management ---------------- */
 
-export const MARGIN_KEYS = ["MCX", "NSE", "NOPT", "NCDS", "NORMAL", "PRO"] as const;
+export const MARGIN_KEYS = ["MCX", "NSE", "NOPT", "NCDS"] as const;
 export const M2M_KEYS = ["MCX", "NSE", "NOPT"] as const;
 
 export interface MarginRow {
@@ -364,8 +360,6 @@ export const MARGIN_ROWS: MarginRow[] = CLIENTS.map((c, i) => {
       NSE: Math.round(5000 + r() * 15000),
       NOPT: Math.round(2000 + r() * 8000),
       NCDS: Math.round(1500 + r() * 3500),
-      NORMAL: Math.round(4000 + r() * 6000),
-      PRO: Math.round(2000 + r() * 4000),
     },
     m2m,
     ledgerBalance,

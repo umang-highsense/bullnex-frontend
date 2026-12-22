@@ -18,14 +18,9 @@ import {
 } from "@/components/ui";
 import { useToast } from "@/components/providers/toast-provider";
 import { operatorLogs, type OperatorLog } from "@/lib/mock/accounts";
+import { formatDateTime } from "@/lib/utils";
 
 const deviceIcon = { Web: <Monitor />, Android: <Smartphone />, iOS: <Smartphone /> };
-
-function formatTime(iso: string) {
-  const [d, t] = iso.split("T");
-  const [y, m, day] = d.split("-");
-  return `${day}-${m}-${y} ${t}`;
-}
 
 export function OperatorUserView() {
   const toast = useToast();
@@ -85,7 +80,7 @@ export function OperatorUserView() {
         </Badge>
       ),
     },
-    { key: "time", header: "O.Time", sortable: true, align: "right", accessor: (r) => r.time, cell: (r) => <span className="tabular-nums">{formatTime(r.time)}</span> },
+    { key: "time", header: "O.Time", sortable: true, align: "right", accessor: (r) => r.time, cell: (r) => <span className="whitespace-nowrap tabular-nums">{formatDateTime(r.time)}</span> },
   ];
 
   const uniqueClients = new Set(rows.map((r) => r.client)).size;

@@ -31,7 +31,7 @@ import { useToast } from "@/components/providers/toast-provider";
 import { useViewer } from "@/components/providers/viewer-provider";
 import type { AccountType } from "@/lib/mock/common";
 import { CREATABLE_BY, downlineOf, scopeFor, typeLabel, uplineOf, type Account } from "@/lib/mock/users";
-import { cn } from "@/lib/utils";
+import { cn, splitDateTime } from "@/lib/utils";
 import { DownlineModal } from "./downline-modal";
 
 export interface AccountListViewProps {
@@ -413,11 +413,11 @@ const shortRole = (t: AccountType) => ({ "Sub Admin": "SA", "Super Master": "SM"
 
 export function LastTrade({ value }: { value: string }) {
   if (!value) return <span className="text-faint">No trades</span>;
-  const [d, t] = value.split(" ");
+  const { date, time } = splitDateTime(value);
   return (
     <div className="whitespace-nowrap">
-      <p className="text-fg">{formatDate(d)}</p>
-      <p className="text-xs text-muted tabular-nums">{t}</p>
+      <p className="text-fg">{date}</p>
+      {time && <p className="text-xs text-muted tabular-nums">{time}</p>}
     </div>
   );
 }

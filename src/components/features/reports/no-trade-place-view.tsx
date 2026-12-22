@@ -1,11 +1,11 @@
 "use client";
 
 import { BellRing, CalendarX2, Clock, Wallet } from "lucide-react";
-import { Badge, Button, formatDate, TotalsRow, type Column } from "@/components/ui";
+import { Badge, Button, TotalsRow, type Column } from "@/components/ui";
 import { useToast } from "@/components/providers/toast-provider";
 import { personName } from "@/lib/mock/finance";
 import { noTradeRows, type NoTradeRow } from "@/lib/mock/reports";
-import { formatAmount } from "@/lib/utils";
+import { formatAmount, formatDateTime } from "@/lib/utils";
 import { brokerFilter, clientCodeFilter, masterFilter, matchesClient, valanFilter } from "./filter-presets";
 import { CrDr, PersonCell, sum } from "./report-kit";
 import { fv, ReportScreen, type FilterDef } from "./report-screen";
@@ -21,7 +21,7 @@ export function NoTradePlaceView() {
     { key: "code", header: "Client", sortable: true, accessor: (r) => `${r.code} ${personName(r.code)}`, cell: (r) => <PersonCell code={r.code} /> },
     { key: "master", header: "Master", accessor: (r) => personName(r.master), cell: (r) => <span className="text-muted">{personName(r.master)}</span> },
     { key: "broker", header: "Broker", accessor: (r) => personName(r.broker), cell: (r) => <span className="text-muted">{personName(r.broker)}</span> },
-    { key: "lastTrade", header: "Last Trade", sortable: true, cell: (r) => formatDate(r.lastTrade) },
+    { key: "lastTrade", header: "Last Trade", sortable: true, cell: (r) => formatDateTime(r.lastTrade) },
     { key: "daysIdle", header: "Idle", align: "center", sortable: true, cell: (r) => <Badge tone={idleTone(r.daysIdle)}>{r.daysIdle} days</Badge> },
     { key: "balance", header: "Balance", align: "right", sortable: true, cell: (r) => <CrDr value={r.balance} /> },
     {

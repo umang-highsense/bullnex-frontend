@@ -34,7 +34,7 @@ import {
 import { useToast } from "@/components/providers/toast-provider";
 import { CLIENTS, SEGMENTS, clientOptions, type Segment } from "@/lib/mock/common";
 import { BULK_JOBS, SCRIPT_UNIVERSE, findScript, type BulkJob, type BulkStatus } from "@/lib/mock/trading";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 import { fmtQty } from "./format";
 
 const statusTone: Record<BulkStatus, BadgeTone> = {
@@ -369,7 +369,7 @@ export function BulkTradingView() {
           onCreate={(job) => {
             setJobs((all) => (all.some((j) => j.id === job.id) ? all : [job, ...all]));
             setCreateOpen(false);
-            toast({ title: "Bulk order scheduled", description: `${job.symbol} ${job.side} · ${job.noOfTrades} trades from ${job.startTime} to ${job.endTime}` });
+            toast({ title: "Bulk order scheduled", description: `${job.symbol} ${job.side} · ${job.noOfTrades} trades from ${formatDateTime(job.startTime)} to ${formatDateTime(job.endTime)}` });
           }}
         />
       )}

@@ -41,7 +41,6 @@ import {
   type BrokerCommission,
   type BrokerageType,
   type CommissionRow,
-  type MarginMode,
   type MarginType,
   type SegmentSettings,
   type TxnType,
@@ -53,7 +52,7 @@ import { validateAccount } from "./account-validation";
 
 /**
  * "Old create design": the previous Bullnex create-account layout (one page:
- * Normal / Pro switch, Account · User · Broker panels side by side, Create User,
+ * Account · User · Broker panels side by side, Create User,
  * then market tabs with Brokerage / Margin / Other cards), rebuilt with our theme.
  */
 export function OldCreateAccountView() {
@@ -93,7 +92,6 @@ function OldForm({ allowed, createdUnder }: { allowed: AccountType[]; createdUnd
 
   const isClient = t === "Client";
   const isBroker = t === "Broker";
-  const mode: MarginMode = isClient ? values.marginMode : "NORMAL";
   const markets = SEGMENTS.filter((s) => values.marketAccess.includes(s));
   const seg = activeSeg && markets.includes(activeSeg) ? activeSeg : markets[0];
 
@@ -142,13 +140,6 @@ function OldForm({ allowed, createdUnder }: { allowed: AccountType[]; createdUnd
       />
 
       <div className="space-y-5" onKeyDown={enterToNextField}>
-        {/* Mode switch */}
-        <SegmentedControl
-          options={isClient ? [{ value: "NORMAL", label: "Normal Mode" }, { value: "PRO", label: "Pro Mode" }] : [{ value: "NORMAL", label: "Normal Mode" }]}
-          value={mode}
-          onChange={(v) => set({ marginMode: v as MarginMode })}
-        />
-
         {/* Top 3 panels */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {/* Panel A: Account Setting */}
@@ -278,18 +269,7 @@ function OldForm({ allowed, createdUnder }: { allowed: AccountType[]; createdUnd
                 </Field>
                 <div className="rounded-lg border border-line p-3">
                   <p className="mb-2 text-sm font-medium text-fg">All Segment Main Margin</p>
-                  {mode === "NORMAL" ? (
-                    <NumInput size="sm" min={0} placeholder="500000" aria-label="All segment main margin" value={values.segmentMargin} onChange={(e) => set({ segmentMargin: e.target.value })} invalid={!!err("segmentMargin")} />
-                  ) : (
-                    <div className="grid animate-rise-in grid-cols-2 gap-2">
-                      <Field label="Intraday Margin" required>
-                        <NumInput size="sm" min={0} placeholder="500000" value={values.intradayMargin} onChange={(e) => set({ intradayMargin: e.target.value })} />
-                      </Field>
-                      <Field label="Delivery Margin" required>
-                        <NumInput size="sm" min={0} placeholder="250000" value={values.deliveryMargin} onChange={(e) => set({ deliveryMargin: e.target.value })} />
-                      </Field>
-                    </div>
-                  )}
+                  <NumInput size="sm" min={0} placeholder="500000" aria-label="All segment main margin" value={values.segmentMargin} onChange={(e) => set({ segmentMargin: e.target.value })} invalid={!!err("segmentMargin")} />
                 </div>
               </CardBody>
             </Card>
@@ -372,7 +352,6 @@ function OldForm({ allowed, createdUnder }: { allowed: AccountType[]; createdUnd
               value={values.segments[seg]}
               onChange={(p) => setSegment(seg, p)}
               isClient={isClient}
-              mode={mode}
               brokers={brokersChosen}
             />
             <div className="flex justify-end">{createButton}</div>
@@ -401,16 +380,15 @@ interface MarketCardsProps {
   value: SegmentSettings;
   onChange: (patch: Partial<SegmentSettings>) => void;
   isClient: boolean;
-  mode: MarginMode;
   brokers: { id: string; label: string }[];
 }
 
-function MarketCards({ segment, value, onChange, isClient, mode, brokers }: MarketCardsProps) {
+function MarketCards({ segment, value, onChange, isClient, brokers }: MarketCardsProps) {
   const toast = useToast();
   const cfg = SEGMENT_CONFIG[segment];
   const brokerageTypes = isClient ? cfg.clientBrokerageTypes : cfg.dealerBrokerageTypes;
   const brokerageType = brokerageTypes.includes(value.brokerageType) ? value.brokerageType : brokerageTypes[0];
-  const marginTypes: MarginType[] = mode === "PRO" ? [...cfg.marginTypes, "leverage"] : cfg.marginTypes;
+  const marginTypes = cfg.marginTypes;
   const marginType = marginTypes.includes(value.marginType) ? value.marginType : marginTypes[0];
   const scriptOptions = ["ALL", ...SEGMENT_SCRIPTS[segment]].map((s) => ({ value: s, label: s === "ALL" ? "All" : s }));
 
@@ -500,34 +478,25 @@ function MarketCards({ segment, value, onChange, isClient, mode, brokers }: Mark
         <CardHeader icon={<Wallet />} title="Margin Details" />
         <CardBody className="space-y-4">
           {importField("Margin")}
-          <Field label="Type">
-            <RadioGroup
-              name={`${segment}-margin`}
-              options={marginTypes.map((m) => ({ value: m, label: marginTypeLabel[m] }))}
-              value={marginType}
-              onChange={(v) => onChange({ marginType: v as MarginType })}
-              className="flex flex-wrap gap-4"
-            />
-          </Field>
-          {marginType !== "leverage" ? (
-            <div className="grid grid-cols-12 gap-2">
+          {marginTypes.length > 1 && (
+            <Field label="Type">
+              <RadioGroup
+                name={`${segment}-margin`}
+                options={marginTypes.map((m) => ({ value: m, label: marginTypeLabel[m] }))}
+                value={marginType}
+                onChange={(v) => onChange({ marginType: v as MarginType })}
+                className="flex flex-wrap gap-4"
+              />
+            </Field>
+          )}
+          <div className="grid grid-cols-12 gap-2">
               <Field label={`Total ${marginTypeLabel[marginType]} Wise`} className="col-span-7">
                 <NumInput size="sm" min={0} placeholder={`${segment} ${marginTypeLabel[marginType]} Wise`} value={value.marginValue} onChange={(e) => onChange({ marginValue: e.target.value })} />
               </Field>
               <Field label="Free Space" className="col-span-5">
                 <NumInput size="sm" min={0} value={value.freeSpace} onChange={(e) => onChange({ freeSpace: e.target.value })} />
               </Field>
-            </div>
-          ) : (
-            <div className="grid animate-rise-in grid-cols-2 gap-2">
-              <Field label="Total × Intraday">
-                <NumInput size="sm" min={0} value={value.intradayMultiplier} onChange={(e) => onChange({ intradayMultiplier: e.target.value })} />
-              </Field>
-              <Field label="Total × Delivery">
-                <NumInput size="sm" min={0} value={value.deliveryMultiplier} onChange={(e) => onChange({ deliveryMultiplier: e.target.value })} />
-              </Field>
-            </div>
-          )}
+          </div>
           <div className="space-y-2">
             {value.scriptLimits.map((r, i) => {
               const patch = (p: Partial<typeof r>) => onChange({ scriptLimits: value.scriptLimits.map((x) => (x.id === r.id ? { ...x, ...p } : x)) });

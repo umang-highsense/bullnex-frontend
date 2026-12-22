@@ -69,7 +69,6 @@ const allItems: NavItem[] = [
       { name: "Ledger Log", href: "/ledger" },
       { name: "Rejection Logs", href: "/rejectionlogs" },
       { name: "Auto Square Off List", href: "/auto-square-off-list" },
-      { name: "Mode Log", href: "/mode" },
     ],
   },
   {

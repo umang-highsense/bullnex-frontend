@@ -16,7 +16,7 @@ import {
   scriptOptionsFor,
   segmentTimingRecords,
 } from "@/lib/mock/settings";
-import { formatAmount } from "@/lib/utils";
+import { formatAmount, formatDateTime } from "@/lib/utils";
 import type { FieldDef, FormValues } from "./form-fields";
 import { SettingsCrudView } from "./settings-crud-view";
 import { duplicateCheck, orderCheck } from "./settings-screens";
@@ -224,8 +224,8 @@ export function SetHolidaySegmentView() {
       tableTitle="Segment timings"
       cells={{
         segment: (r) => <Badge tone="primary">{str(r.values.segment)}</Badge>,
-        startTime: (r) => <span className="tabular-nums">{str(r.values.startTime)}</span>,
-        endTime: (r) => <span className="tabular-nums">{str(r.values.endTime)}</span>,
+        startTime: (r) => <span className="whitespace-nowrap tabular-nums">{formatDateTime(str(r.values.startTime))}</span>,
+        endTime: (r) => <span className="whitespace-nowrap tabular-nums">{formatDateTime(str(r.values.endTime))}</span>,
       }}
       validate={(v, rows, editingId) => ({
         ...(v.startTime && v.endTime && str(v.endTime) <= str(v.startTime) ? { endTime: "End time must be after the start time" } : {}),

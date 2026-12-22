@@ -18,7 +18,7 @@ import {
   type OptionsInput,
 } from "@/components/ui";
 import type { FieldValue, FormValues } from "@/lib/mock/settings";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 
 export type { FieldValue, FormValues };
 
@@ -299,11 +299,9 @@ export function downloadCsv(fileName: string, rows: Record<string, string | numb
   return true;
 }
 
-/** "12 Dec 2026, 10:42" for audit columns. */
+/** "12 Dec 2026, 10:42 AM" for audit columns (the app-wide format). */
 export function nowStamp() {
-  const d = new Date();
-  const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-  return `${formatDate(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`)}, ${time}`;
+  return formatDateTime(new Date());
 }
 
 /** Focuses the first field of a form container: [data-autofocus], else the first field's control by id. */

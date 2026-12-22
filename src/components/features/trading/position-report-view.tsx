@@ -101,7 +101,6 @@ const nextExpiry = (e: string) => {
 };
 
 interface Filters {
-  mode: string;
   market: string;
   script: string;
   side: string;
@@ -111,7 +110,7 @@ interface Filters {
   expiry: string;
   range: DateRange;
 }
-const EMPTY: Filters = { mode: "", market: "", script: "", side: "", client: "", broker: "", master: "", expiry: "", range: { from: "", to: "" } };
+const EMPTY: Filters = { market: "", script: "", side: "", client: "", broker: "", master: "", expiry: "", range: { from: "", to: "" } };
 
 type ConfirmKind = "exit" | "rollover" | "exitM2M";
 
@@ -142,7 +141,6 @@ export function PositionReportView() {
       rows.filter((p) => {
         const net = p.buyQty - p.sellQty;
         return (
-          (!applied.mode || p.mode === applied.mode) &&
           (!applied.market || p.segment === applied.market) &&
           (!applied.script || p.symbol === applied.script) &&
           (!applied.side || (applied.side === "Buy" ? net > 0 : net < 0)) &&
@@ -351,9 +349,6 @@ export function PositionReportView() {
             fetching.run(() => setApplied(EMPTY), 350);
           }}
         >
-          <Field label="Mode">
-            <Select options={["NORMAL", "PRO"]} placeholder="All modes" value={draft.mode} onChange={(v) => set("mode", v)} clearable />
-          </Field>
           <Field label="Market">
             <Select options={SEGMENTS} placeholder="All markets" value={draft.market} onChange={(v) => set("market", v)} clearable />
           </Field>

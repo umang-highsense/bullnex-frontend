@@ -46,7 +46,7 @@ import {
   type CashMode,
   type EntryType,
 } from "@/lib/mock/finance";
-import { formatAmount } from "@/lib/utils";
+import { formatAmount, formatDateTime } from "@/lib/utils";
 import { useAutofocus } from "./use-autofocus";
 
 interface FormState {
@@ -163,7 +163,7 @@ export function CashDepositEntryView() {
   const columns: Column<CashEntry>[] = [
     { key: "account", header: "Account", sortable: true, accessor: (r) => `${r.account} ${personName(r.account)}`, cell: (r) => <PersonCell code={r.account} /> },
     { key: "type", header: "Type", cell: (r) => <Badge tone={r.type === "Receive" ? "success" : "danger"} dot>{r.type}</Badge> },
-    { key: "mode", header: "Mode", cell: (r) => <Badge>{r.mode}</Badge> },
+    { key: "mode", header: "Payment Mode", cell: (r) => <Badge>{r.mode}</Badge> },
     { key: "date", header: "Date Time", sortable: true, accessor: (r) => `${r.date} ${r.time}`, cell: (r) => <DateTimeCell value={`${r.date} ${r.time}`} /> },
     {
       key: "amount",
@@ -237,7 +237,7 @@ export function CashDepositEntryView() {
                   <Field label="Entry Type">
                     <SegmentedControl options={ENTRY_TYPES} value={form.type} onChange={(v) => set("type", v as EntryType)} tones={{ Receive: "success", Payment: "danger" }} className="flex w-full" />
                   </Field>
-                  <Field label="Mode">
+                  <Field label="Payment Mode">
                     <RadioGroup options={CASH_MODES} value={form.mode} onChange={(v) => set("mode", v as CashMode)} className="flex flex-wrap gap-x-4 gap-y-2 pt-2" />
                   </Field>
                   <Field label="Amount" required error={errors.amount} className="sm:col-span-2">
@@ -320,8 +320,8 @@ export function CashDepositEntryView() {
         {viewing && (
           <div className="divide-y divide-line">
             <KeyValue label="Type" value={<Badge tone={viewing.type === "Receive" ? "success" : "danger"}>{viewing.type}</Badge>} />
-            <KeyValue label="Mode" value={viewing.mode} />
-            <KeyValue label="Date & time" value={`${formatDate(viewing.date)}, ${viewing.time}`} />
+            <KeyValue label="Payment Mode" value={viewing.mode} />
+            <KeyValue label="Date & time" value={formatDateTime(`${viewing.date} ${viewing.time}`)} />
             <KeyValue label="Amount" value={<Amount value={viewing.amount} tone={viewing.type === "Receive" ? "cr" : "dr"} />} />
             <KeyValue label="Remark" value={viewing.remark} />
             <KeyValue label="Added by" value={viewing.addedBy} />

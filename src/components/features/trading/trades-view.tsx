@@ -28,7 +28,6 @@ import {
   Input,
   Modal,
   PageHeader,
-  RadioGroup,
   SegmentedControl,
   Select,
   StatCard,
@@ -44,11 +43,10 @@ import {
 import { useToast } from "@/components/providers/toast-provider";
 import { SEGMENTS, brokerOptions, clientOptions } from "@/lib/mock/common";
 import { MASTER_TYPES, SCRIPT_UNIVERSE, TRADES, TRADE_ORDER_TYPES, type Trade } from "@/lib/mock/trading";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime, toDateTimeString } from "@/lib/utils";
 import { fmtPrice, fmtQty } from "./format";
 
 interface Filters {
-  mode: string;
   from: string;
   to: string;
   market: string;
@@ -60,16 +58,10 @@ interface Filters {
   broker: string;
   masterType: string;
 }
-const EMPTY: Filters = { mode: "ALL", from: "", to: "", market: "", script: "", strike: "", client: "", side: "", orderType: "", broker: "", masterType: "" };
+const EMPTY: Filters = { from: "", to: "", market: "", script: "", strike: "", client: "", side: "", orderType: "", broker: "", masterType: "" };
 
 const toTime = (s: string) => new Date(s).getTime();
 
-function nowStamp() {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, "0");
-  const mon = d.toLocaleString("en-GB", { month: "short" });
-  return `${p(d.getDate())} ${mon} ${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-}
 
 export function TradesView() {
   const toast = useToast();
@@ -97,7 +89,6 @@ export function TradesView() {
     () =>
       rows.filter(
         (t) =>
-          (applied.mode === "ALL" || t.mode === applied.mode) &&
           (!applied.from || toTime(t.orderTime) >= new Date(applied.from).getTime()) &&
           (!applied.to || toTime(t.orderTime) <= new Date(applied.to).getTime()) &&
           (!applied.market || t.segment === applied.market) &&
@@ -125,7 +116,7 @@ export function TradesView() {
 
   function execute(t: Trade) {
     acting.run(() => {
-      setRows((list) => list.map((x) => (x.id === t.id ? { ...x, status: "Executed", executeTime: nowStamp(), netPrice: x.orderPrice } : x)));
+      setRows((list) => list.map((x) => (x.id === t.id ? { ...x, status: "Executed", executeTime: toDateTimeString(), netPrice: x.orderPrice } : x)));
       toast({ title: "Order executed", description: `${t.symbol} ${t.side} @ ${fmtPrice(t.orderPrice)}` });
     });
   }
@@ -199,12 +190,11 @@ export function TradesView() {
     },
     { key: "usdRate", header: "$ Rate", align: "right", cell: (t) => (t.usdRate ? fmtPrice(t.usdRate) : <span className="text-faint">—</span>) },
     { key: "orderType", header: "Type", sortable: true, cell: (t) => <Badge tone={t.orderType === "MARKET" ? "neutral" : "info"}>{t.orderType}</Badge> },
-    { key: "orderTime", header: "O. Time", sortable: true, accessor: (t) => toTime(t.orderTime), cell: (t) => <span className="text-xs">{t.orderTime}</span> },
-    { key: "executeTime", header: "Execute", cell: (t) => <span className="text-xs text-muted">{t.executeTime}</span> },
+    { key: "orderTime", header: "O. Time", sortable: true, accessor: (t) => toTime(t.orderTime), cell: (t) => <span className="whitespace-nowrap text-xs">{formatDateTime(t.orderTime)}</span> },
+    { key: "executeTime", header: "Execute", cell: (t) => <span className="whitespace-nowrap text-xs text-muted">{formatDateTime(t.executeTime) || "—"}</span> },
     { key: "tid", header: "TID.N", cell: (t) => <span className="font-mono text-xs">{t.tid}</span> },
     { key: "addedBy", header: "Added By" },
     { key: "ip", header: "IP", cell: (t) => <span className="font-mono text-xs text-muted">{t.ip}</span> },
-    { key: "mode", header: "Mode", cell: (t) => <Badge tone={t.mode === "PRO" ? "warning" : "neutral"}>{t.mode}</Badge> },
     { key: "actions", header: "", align: "right", cell: (t) => <DropdownMenu items={menuFor(t)} /> },
   ];
 
@@ -264,18 +254,6 @@ export function TradesView() {
             fetching.run(() => setApplied(EMPTY), 350);
           }}
         >
-          <Field label="Mode">
-            <RadioGroup
-              className="h-10 items-center"
-              options={[
-                { value: "ALL", label: "All" },
-                { value: "NORMAL", label: "Normal" },
-                { value: "PRO", label: "Pro" },
-              ]}
-              value={draft.mode}
-              onChange={(v) => set("mode", v)}
-            />
-          </Field>
           <Field label="Start Date">
             <DateTimePicker value={draft.from} onChange={(v) => set("from", v)} placeholder="From" />
           </Field>

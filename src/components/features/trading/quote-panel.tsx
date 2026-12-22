@@ -3,7 +3,7 @@
 import { ArrowDownRight, ArrowUpRight, Radio } from "lucide-react";
 import { Badge, Button, Card, RefreshButton, TradingChart, useSimulatedAction } from "@/components/ui";
 import { OI_SEGMENTS, tickSize, type WatchRow } from "@/lib/mock/trading";
-import { cn, formatPercent } from "@/lib/utils";
+import { cn, formatDateTime, formatPercent } from "@/lib/utils";
 import { fmtChange, fmtCompact, fmtPrice, fmtQty } from "./format";
 import type { Side } from "./order-ticket-modal";
 
@@ -59,7 +59,7 @@ export function QuotePanel({
             <Badge tone="primary">{row.segment}</Badge>
           </div>
           <p className="mt-0.5 text-xs text-muted">
-            {row.expiry} · Lot {row.lotSize} · LTT {row.lastTradeTime}
+            {row.expiry} · Lot {row.lotSize} · LTT {formatDateTime(row.lastTradeTime)}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">

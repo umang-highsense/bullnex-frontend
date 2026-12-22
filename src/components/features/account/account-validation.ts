@@ -7,7 +7,7 @@ export type FormErrors = Partial<Record<string, string>>;
 export function stepOf(key: string): StepId {
   if (key.startsWith("broker")) return "brokers";
   if (key.startsWith("seg-")) return "markets";
-  if (["orderLimit", "alertPct", "beepPct", "m2mLoss", "m2mProfit", "segmentMargin", "intradayMargin", "deliveryMargin"].includes(key)) return "user";
+  if (["orderLimit", "alertPct", "beepPct", "m2mLoss", "m2mProfit", "segmentMargin"].includes(key)) return "user";
   return "account";
 }
 

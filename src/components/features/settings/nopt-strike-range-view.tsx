@@ -29,7 +29,7 @@ const STEP: Record<string, number> = { NIFTY: 50, BANKNIFTY: 100 };
 
 export function NoptStrikeRangeView() {
   const toast = useToast();
-  const [saved, setSaved] = useState({ value: 10, at: "10 Dec 2026, 18:30" });
+  const [saved, setSaved] = useState({ value: 10, at: "10 Dec 2026, 06:30 PM" });
   const [strike, setStrike] = useState("10");
   const [error, setError] = useState("");
   const [underlying, setUnderlying] = useState("NIFTY");

@@ -1,10 +1,10 @@
 "use client";
 
 import { Download, FileSpreadsheet, FileText, Printer } from "lucide-react";
-import { buttonVariants, DropdownMenu, formatDate } from "@/components/ui";
+import { buttonVariants, DropdownMenu } from "@/components/ui";
 import { useToast } from "@/components/providers/toast-provider";
 import { personName } from "@/lib/mock/finance";
-import { cn, formatAmount } from "@/lib/utils";
+import { cn, formatAmount, formatDateTime, splitDateTime } from "@/lib/utils";
 
 /* ---------------- Number / text cells ---------------- */
 
@@ -45,20 +45,16 @@ export function PersonCell({ code, name }: { code: string; name?: string }) {
   );
 }
 
-/** "2026-12-10 10:42:15" -> "10 Dec 2026, 10:42:15" */
-export function formatDateTime(s: string) {
-  if (!s) return "";
-  const [d, t] = s.split(" ");
-  return t ? `${formatDate(d)}, ${t}` : formatDate(d);
-}
+/** "2026-12-10 10:42:15" -> "10 Dec 2026, 10:42 AM" (the app-wide format, from @/lib/utils). */
+export { formatDateTime };
 
 export function DateTimeCell({ value }: { value: string }) {
   if (!value) return <span className="text-faint">–</span>;
-  const [d, t] = value.split(" ");
+  const { date, time } = splitDateTime(value);
   return (
     <div>
-      <p className="text-fg">{formatDate(d)}</p>
-      {t && <p className="text-xs text-muted tabular-nums">{t}</p>}
+      <p className="text-fg">{date}</p>
+      {time && <p className="text-xs text-muted tabular-nums">{time}</p>}
     </div>
   );
 }

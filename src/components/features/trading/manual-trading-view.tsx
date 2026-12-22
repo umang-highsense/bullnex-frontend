@@ -26,7 +26,7 @@ import {
 import { useToast } from "@/components/providers/toast-provider";
 import { CLIENTS, SEGMENTS, clientOptions, type Segment } from "@/lib/mock/common";
 import { MANUAL_TRADES, findScript, scriptsBySegment, toWatchRow, type ManualTrade } from "@/lib/mock/trading";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime, toDateTimeString } from "@/lib/utils";
 import { fmtPrice, fmtQty } from "./format";
 
 type TradeType = ManualTrade["tradeType"];
@@ -35,7 +35,6 @@ interface Form {
   tradeType: TradeType;
   brokerage: "With" | "Without";
   highLow: boolean;
-  mode: string;
   market: string;
   script: string;
   client: string;
@@ -52,7 +51,6 @@ const EMPTY: Form = {
   tradeType: "Buy",
   brokerage: "With",
   highLow: true,
-  mode: "NORMAL",
   market: "",
   script: "",
   client: "",
@@ -75,12 +73,6 @@ const accent: Record<TradeType, string> = {
 };
 
 const BROKERAGE_RATE = 0.0003;
-
-function formatStamp(iso: string) {
-  const d = new Date(iso);
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${p(d.getDate())} ${d.toLocaleString("en-GB", { month: "short" })} ${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
-}
 
 export function ManualTradingView() {
   const toast = useToast();
@@ -126,7 +118,6 @@ export function ManualTradingView() {
 
   function validate() {
     const e: Partial<Record<keyof Form, string>> = {};
-    if (!form.mode) e.mode = "Select a mode";
     if (!form.market) e.market = "Select a market";
     if (!form.script) e.script = "Select a script";
     if (!form.client) e.client = "Select a client";
@@ -149,7 +140,7 @@ export function ManualTradingView() {
     }
     if (submitting.pending) return;
     const client = CLIENTS.find((c) => c.code === form.client);
-    const stamp = form.dateTime ? formatStamp(form.dateTime) : formatStamp(new Date().toISOString());
+    const stamp = form.dateTime ? toDateTimeString(new Date(form.dateTime)) : toDateTimeString();
     const row: ManualTrade = {
       id: `MT-${305 + trades.length}`,
       time: stamp,
@@ -185,7 +176,7 @@ export function ManualTradingView() {
   }
 
   const columns: Column<ManualTrade>[] = [
-    { key: "time", header: "Time", sortable: true, cell: (t) => <span className="text-xs">{t.time}</span> },
+    { key: "time", header: "Time", sortable: true, cell: (t) => <span className="whitespace-nowrap text-xs">{formatDateTime(t.time)}</span> },
     {
       key: "clientName",
       header: "Client",
@@ -284,9 +275,6 @@ export function ManualTradingView() {
 
             <div className="min-w-0 flex-1 space-y-5">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <Field label="Mode" required error={errors.mode}>
-                  <Select options={["NORMAL", "PRO"]} value={form.mode} onChange={(v) => set("mode", v)} invalid={!!errors.mode} />
-                </Field>
                 <Field label="Market" required error={errors.market}>
                   <Select options={SEGMENTS} placeholder="Select market" value={form.market} onChange={pickMarket} invalid={!!errors.market} />
                 </Field>

@@ -135,7 +135,6 @@ export function ScriptListView() {
 /* ---------------- Broker Refresh ---------------- */
 
 const brokerRefreshFields: FieldDef[] = [
-  { name: "mode", label: "Mode", type: "segmented", options: ["NORMAL", "PRO"] },
   { name: "client", label: "Client", type: "select", options: clientSelectOptions, required: true, placeholder: "Search client" },
   { name: "broker", label: "Broker", type: "select", options: brokerSelectOptions, required: true, placeholder: "Search broker" },
   { name: "market", label: "Market", type: "select", options: MARKET_OPTIONS, required: true },
@@ -149,7 +148,7 @@ export function BrokerRefreshView() {
       title="Broker Refresh"
       description="Recalculate brokerage for a client and broker over a valan."
       formTitle="New brokerage refresh"
-      formDescription="NORMAL or PRO decides which brokerage slab is applied."
+      formDescription="Pick the client, broker, market and valan to recalculate."
       formIcon={<RefreshCw />}
       fields={brokerRefreshFields}
       formCols={3}
@@ -158,10 +157,7 @@ export function BrokerRefreshView() {
       initialRows={brokerRefreshRecords}
       rowLabel={(r) => `${str(r.values.client)} / ${str(r.values.broker)}`}
       tableTitle="Refresh history"
-      tableFields={["mode", "market", "valan", "client", "broker"]}
-      cells={{
-        mode: (r) => <Badge tone={r.values.mode === "PRO" ? "warning" : "info"}>{str(r.values.mode)}</Badge>,
-      }}
+      tableFields={["market", "valan", "client", "broker"]}
       extraColumns={[
         {
           key: "refreshCount",

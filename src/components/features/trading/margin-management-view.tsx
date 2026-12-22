@@ -23,7 +23,7 @@ import {
 import { useToast } from "@/components/providers/toast-provider";
 import { SEGMENTS, brokerOptions, clientOptions } from "@/lib/mock/common";
 import { M2M_KEYS, MARGIN_KEYS, MARGIN_ROWS, POSITIONS, TRADES, type MarginRow, type Position, type Trade } from "@/lib/mock/trading";
-import { cn, pnlClass } from "@/lib/utils";
+import { cn, formatDateTime, pnlClass } from "@/lib/utils";
 import { fmtPnl, fmtPrice, fmtQty } from "./format";
 
 type ViewKind = "limit" | "trades" | "position";
@@ -59,7 +59,7 @@ const tradeColumns: Column<Trade>[] = [
   { key: "qty", header: "Qty", align: "right", sortable: true, cell: (t) => fmtQty(t.qty) },
   { key: "orderPrice", header: "Order Price", align: "right", sortable: true, cell: (t) => fmtPrice(t.orderPrice) },
   { key: "orderType", header: "Type", cell: (t) => <Badge tone={t.orderType === "MARKET" ? "neutral" : "info"}>{t.orderType}</Badge> },
-  { key: "orderTime", header: "O. Time", cell: (t) => <span className="text-xs">{t.orderTime}</span> },
+  { key: "orderTime", header: "O. Time", cell: (t) => <span className="whitespace-nowrap text-xs">{formatDateTime(t.orderTime)}</span> },
   { key: "addedBy", header: "Added By" },
   { key: "ip", header: "IP", cell: (t) => <span className="font-mono text-xs text-muted">{t.ip}</span> },
 ];

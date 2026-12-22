@@ -34,7 +34,7 @@ export function StopTradingView() {
   const [stopped, setStopped] = useState<string[]>(["NCDS"]);
   const [selected, setSelected] = useState<string[]>([]);
   const [confirm, setConfirm] = useState<{ action: "stop" | "resume"; segments: string[]; all?: boolean } | null>(null);
-  const [log, setLog] = useState<LogEntry[]>([{ id: 0, action: "Stopped", segments: ["NCDS"], at: "12 Dec 2026, 09:02" }]);
+  const [log, setLog] = useState<LogEntry[]>([{ id: 0, action: "Stopped", segments: ["NCDS"], at: "12 Dec 2026, 09:02 AM" }]);
 
   const toggleSel = (seg: string, on: boolean) => setSelected((list) => (on ? [...list, seg] : list.filter((s) => s !== seg)));
   const allSelected = selected.length === STOP_TRADING_SEGMENTS.length;

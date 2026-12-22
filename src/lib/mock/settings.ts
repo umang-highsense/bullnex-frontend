@@ -1,9 +1,10 @@
 /**
- * Sample data for the Settings, Admin Side and Mode Log screens (static UI, no API).
+ * Sample data for the Settings and Admin Side screens (static UI, no API).
  * Form-driven screens store their entries as `SettingsRecord` (form values + audit meta).
  * Dates are ISO "YYYY-MM-DD", times "HH:mm".
  */
 import { CLIENTS, MASTERS, BROKERS, SCRIPTS, SEGMENTS, VALANS, type Segment } from "./common";
+import { formatDateTime } from "@/lib/utils";
 
 export type FieldValue = string | string[];
 export type FormValues = Record<string, FieldValue>;
@@ -14,7 +15,7 @@ export interface SettingsRecord {
   values: FormValues;
   ipAddress: string;
   addedBy: string;
-  /** Display string, e.g. "12 Dec 2026, 10:42". */
+  /** Display string, e.g. "12 Dec 2026, 10:42 AM". */
   createdAt: string;
   active: boolean;
 }
@@ -44,7 +45,7 @@ function rec(values: FormValues, i: number, extra: Partial<SettingsRecord> = {})
     values,
     ipAddress: IP_ADDRESSES[i % IP_ADDRESSES.length],
     addedBy: ADDED_BY[i % ADDED_BY.length],
-    createdAt: `${String(10 - (i % 9)).padStart(2, "0")} Dec 2026, ${String(9 + (i % 8)).padStart(2, "0")}:${String((i * 13) % 60).padStart(2, "0")}`,
+    createdAt: formatDateTime(`${String(10 - (i % 9)).padStart(2, "0")} Dec 2026, ${String(9 + (i % 8)).padStart(2, "0")}:${String((i * 13) % 60).padStart(2, "0")}`),
     active: true,
     ...extra,
   };
@@ -81,10 +82,10 @@ export const scriptListRecords: SettingsRecord[] = SCRIPTS.slice(0, 11).map((s, 
 );
 
 export const brokerRefreshRecords: SettingsRecord[] = [
-  { mode: "NORMAL", client: "C-1042", broker: "B-2001", market: "NSE", valan: VALANS[0], refreshCount: "3", lastUpdate: "12 Dec 2026, 09:20" },
-  { mode: "PRO", client: "C-1044", broker: "B-2002", market: "MCX", valan: VALANS[0], refreshCount: "1", lastUpdate: "11 Dec 2026, 18:05" },
-  { mode: "NORMAL", client: "C-1046", broker: "B-2003", market: "NSE", valan: VALANS[1], refreshCount: "5", lastUpdate: "05 Dec 2026, 16:40" },
-  { mode: "PRO", client: "C-1048", broker: "B-2001", market: "MCX", valan: VALANS[1], refreshCount: "2", lastUpdate: "04 Dec 2026, 11:12" },
+  { client: "C-1042", broker: "B-2001", market: "NSE", valan: VALANS[0], refreshCount: "3", lastUpdate: "12 Dec 2026, 09:20 AM" },
+  { client: "C-1044", broker: "B-2002", market: "MCX", valan: VALANS[0], refreshCount: "1", lastUpdate: "11 Dec 2026, 06:05 PM" },
+  { client: "C-1046", broker: "B-2003", market: "NSE", valan: VALANS[1], refreshCount: "5", lastUpdate: "05 Dec 2026, 04:40 PM" },
+  { client: "C-1048", broker: "B-2001", market: "MCX", valan: VALANS[1], refreshCount: "2", lastUpdate: "04 Dec 2026, 11:12 AM" },
 ].map((v, i) => rec(v, i));
 
 export interface BlockedScript {
@@ -112,7 +113,6 @@ export const ACCOUNT_ROLES = ["CUSTOMER", "SUBADMIN", "SUPERMASTER", "MASTER", "
 export const notificationRecords: SettingsRecord[] = [
   {
     type: "Marquee",
-    mode: "Normal",
     accountTypes: ["CUSTOMER", "MASTER", "BROKER"],
     title: "Market timing update",
     startDate: "2026-12-10",
@@ -121,16 +121,14 @@ export const notificationRecords: SettingsRecord[] = [
   },
   {
     type: "Notification",
-    mode: "Pro",
     accountTypes: ["SUPERMASTER", "MASTER"],
     title: "Brokerage revision",
     startDate: "2026-12-12",
     endDate: "2026-12-20",
-    message: "Pro mode brokerage for NOPT is revised from Monday. Check the new slabs in Brokerage Settings.",
+    message: "Brokerage for NOPT is revised from Monday. Check the new slabs in Brokerage Settings.",
   },
   {
     type: "Marquee",
-    mode: "Normal",
     accountTypes: ["CUSTOMER"],
     title: "Banned scripts",
     startDate: "2026-12-11",
@@ -218,58 +216,6 @@ export const approvedScripts: ApprovedScript[] = SCRIPTS.filter((s) => s.expiry 
     expiryFormat: `${s.symbol.split(" ")[0]}${s.expiry.replace(/ /g, "").toUpperCase()}`,
     lotSize: s.lotSize,
     approved: i % 5 !== 3,
-  };
-});
-
-/* ---------------- Mode log ---------------- */
-
-export interface ModeLog {
-  id: string;
-  action: "Buy" | "Sell";
-  client: string;
-  clientName: string;
-  market: Segment;
-  symbol: string;
-  type: "Market" | "Limit" | "Stop Loss";
-  mode: "NORMAL" | "PRO";
-  lot: number;
-  qty: number;
-  orderPrice: number;
-  message: string;
-  userIp: string;
-  /** ISO date-time "YYYY-MM-DDTHH:mm:ss". */
-  orderTime: string;
-}
-
-const LOG_MESSAGES = [
-  (m: string) => `Order placed in ${m} mode`,
-  (m: string) => `Mode switched to ${m} before order`,
-  (m: string) => `Limit order accepted in ${m} mode`,
-  (m: string) => `Order rejected: ${m} mode limit reached`,
-  (m: string) => `Stop loss triggered in ${m} mode`,
-];
-
-export const modeLogs: ModeLog[] = Array.from({ length: 24 }, (_, i) => {
-  const script = SCRIPTS[i % SCRIPTS.length];
-  const client = CLIENTS[i % CLIENTS.length];
-  const mode = i % 3 === 0 ? "PRO" : "NORMAL";
-  const lot = (i % 4) + 1;
-  const day = 12 - (i % 6);
-  return {
-    id: `ml${i + 1}`,
-    action: i % 2 === 0 ? "Buy" : "Sell",
-    client: client.code,
-    clientName: client.name,
-    market: script.segment,
-    symbol: script.symbol,
-    type: (["Market", "Limit", "Stop Loss"] as const)[i % 3],
-    mode,
-    lot,
-    qty: lot * script.lotSize,
-    orderPrice: Math.round(script.ltp * (1 + ((i % 5) - 2) / 400) * 100) / 100,
-    message: LOG_MESSAGES[i % LOG_MESSAGES.length](mode),
-    userIp: IP_ADDRESSES[i % IP_ADDRESSES.length],
-    orderTime: `2026-12-${String(day).padStart(2, "0")}T${String(9 + (i % 7)).padStart(2, "0")}:${String((i * 7) % 60).padStart(2, "0")}:${String((i * 17) % 60).padStart(2, "0")}`,
   };
 });
 

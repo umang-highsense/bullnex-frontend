@@ -60,11 +60,10 @@ import {
   rowId,
   type AccountFormValues,
   type BrokerRow,
-  type MarginMode,
   type SegmentSettings as SegmentSettingsValue,
   type TxnType,
 } from "@/lib/mock/accounts";
-import { cn, formatAmount } from "@/lib/utils";
+import { cn, formatAmount, formatDateTime } from "@/lib/utils";
 import { NumInput, PasswordInput, RemoveRowButton, SubHeading } from "./form-bits";
 import { SegmentSettings } from "./segment-settings";
 import { SEGMENT_CONFIG, brokerageTypeLabel, marginTypeLabel } from "./segment-config";
@@ -160,7 +159,6 @@ function AccountFormInner({
   const err = (key: string) => (shown.includes(stepOf(key)) ? errors[key] : undefined);
   const stepErrors = (s: StepId) => errorKeys.filter((k) => stepOf(k) === s).length;
 
-  const marginMode: MarginMode = t === "Client" ? values.marginMode : "NORMAL";
   const markets = SEGMENTS.filter((s) => values.marketAccess.includes(s));
   const seg = markets.includes(activeSeg) ? activeSeg : markets[0];
   const userMarkets = values.userMarketAccess.filter((s) => values.marketAccess.includes(s));
@@ -340,7 +338,6 @@ function AccountFormInner({
               />
               {t !== "Broker" && <KeyValue label="Markets" value={markets.length ? markets.length : "—"} />}
               {t === "Client" && <KeyValue label="Brokers" value={chosenBrokers.length || "—"} />}
-              {t === "Client" && <KeyValue label="Mode" value={marginMode === "PRO" ? "Pro" : "Normal"} />}
             </div>
             {markets.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-1">
@@ -569,33 +566,11 @@ function AccountFormInner({
 
               <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
                 <Card>
-                  <CardHeader
-                    title="Segment margin"
-                    description="Main margin shared by all segments."
-                    actions={
-                      <SegmentedControl
-                        size="sm"
-                        options={t === "Client" ? [{ value: "NORMAL", label: "Normal" }, { value: "PRO", label: "Pro" }] : [{ value: "NORMAL", label: "Normal" }]}
-                        value={marginMode}
-                        onChange={(v) => set({ marginMode: v as MarginMode })}
-                      />
-                    }
-                  />
+                  <CardHeader title="Segment margin" description="Main margin shared by all segments." />
                   <CardBody>
-                    {marginMode === "NORMAL" ? (
-                      <Field label="All segment main margin" error={err("segmentMargin")} hint={t !== "Client" ? "Pro mode (separate intraday / delivery) is for client accounts" : undefined}>
-                        <NumInput min={0} placeholder="500000" leftIcon={<IndianRupee />} value={values.segmentMargin} onChange={(e) => set({ segmentMargin: e.target.value })} invalid={!!err("segmentMargin")} />
-                      </Field>
-                    ) : (
-                      <FormGrid cols={2} className="animate-rise-in">
-                        <Field label="Intraday margin" required>
-                          <NumInput min={0} placeholder="500000" leftIcon={<IndianRupee />} value={values.intradayMargin} onChange={(e) => set({ intradayMargin: e.target.value })} />
-                        </Field>
-                        <Field label="Delivery margin" required>
-                          <NumInput min={0} placeholder="250000" leftIcon={<IndianRupee />} value={values.deliveryMargin} onChange={(e) => set({ deliveryMargin: e.target.value })} />
-                        </Field>
-                      </FormGrid>
-                    )}
+                    <Field label="All segment main margin" error={err("segmentMargin")}>
+                      <NumInput min={0} placeholder="500000" leftIcon={<IndianRupee />} value={values.segmentMargin} onChange={(e) => set({ segmentMargin: e.target.value })} invalid={!!err("segmentMargin")} />
+                    </Field>
                   </CardBody>
                 </Card>
 
@@ -743,7 +718,6 @@ function AccountFormInner({
                       value={values.segments[seg]}
                       onChange={(patch) => setSegment(seg, patch)}
                       accountType={t}
-                      marginMode={marginMode}
                       brokers={t === "Client" ? chosenBrokers : []}
                     />
                   </TabPanel>
@@ -810,8 +784,8 @@ function AccountFormInner({
                     </div>
                     <KeyValue label="Order limit" value={values.orderLimitMin || values.orderLimitMax ? `${values.orderLimitMin || 0} – ${values.orderLimitMax || "∞"}` : "—"} />
                     <KeyValue label="M2M loss / profit" value={`₹${formatAmount(Number(values.m2mLoss) || 0)} / ₹${formatAmount(Number(values.m2mProfit) || 0)}`} />
-                    <KeyValue label="Margin mode" value={marginMode === "PRO" ? `Pro · ₹${formatAmount(Number(values.intradayMargin) || 0)} / ₹${formatAmount(Number(values.deliveryMargin) || 0)}` : `Normal · ₹${formatAmount(Number(values.segmentMargin) || 0)}`} />
-                    {values.toggles.btstStbt && <KeyValue label="BTST square-off" value={`${values.todayTime} today · ${values.tomorrowTime} tomorrow`} />}
+                    <KeyValue label="Segment margin" value={`₹${formatAmount(Number(values.segmentMargin) || 0)}`} />
+                    {values.toggles.btstStbt && <KeyValue label="BTST square-off" value={`${formatDateTime(values.todayTime)} today · ${formatDateTime(values.tomorrowTime)} tomorrow`} />}
                     <KeyValue label="Expiry" value={values.expiryDateTime ? values.expiryDateTime.replace("T", " ") : "—"} />
                   </ReviewCard>
                 )}
@@ -861,7 +835,7 @@ function AccountFormInner({
                                   {s.deliveryComm || "—"} / {s.intradayComm || "—"}
                                 </td>
                                 <td className="px-1 py-2">
-                                  {marginTypeLabel[s.marginType === "leverage" && marginMode === "NORMAL" ? "lot" : s.marginType]} {s.marginValue && `· ${s.marginValue}`}
+                                  {marginTypeLabel[s.marginType]} {s.marginValue && `· ${s.marginValue}`}
                                 </td>
                                 <td className="px-1 py-2 text-right tabular-nums">{s.scriptLimits.length}</td>
                                 <td className="px-1 py-2">
