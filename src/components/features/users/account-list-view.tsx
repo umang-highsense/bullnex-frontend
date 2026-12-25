@@ -30,7 +30,7 @@ import {
 import { useToast } from "@/components/providers/toast-provider";
 import { useViewer } from "@/components/providers/viewer-provider";
 import type { AccountType } from "@/lib/mock/common";
-import { CREATABLE_BY, downlineOf, scopeFor, typeLabel, uplineOf, type Account } from "@/lib/mock/users";
+import { CREATABLE_BY, ROLE_SHORT, downlineOf, scopeFor, typeLabel, uplineOf, type Account } from "@/lib/mock/users";
 import { cn, splitDateTime } from "@/lib/utils";
 import { DownlineModal } from "./downline-modal";
 
@@ -117,7 +117,7 @@ export function AccountListView({ title, description, type, defaultView = "table
   // "Add" only when this login may create the listed type.
   const creatable = CREATABLE_BY[viewer.role];
   const canAdd = type ? creatable.includes(type) : creatable.length > 0;
-  const addHref = type ? `/createaccount?type=${encodeURIComponent(type)}` : "/createaccount";
+  const addHref = type ? `/create-account?type=${encodeURIComponent(type)}` : "/create-account";
 
   const columns: Column<Account>[] = [
     {
@@ -409,7 +409,7 @@ export function UplineChain({ account }: { account: Account }) {
   );
 }
 
-const shortRole = (t: AccountType) => ({ "Sub Admin": "SA", "Super Master": "SM", Master: "M", Dealer: "D", Broker: "B", Client: "C" })[t];
+const shortRole = (t: AccountType) => ROLE_SHORT[t];
 
 export function LastTrade({ value }: { value: string }) {
   if (!value) return <span className="text-faint">No trades</span>;

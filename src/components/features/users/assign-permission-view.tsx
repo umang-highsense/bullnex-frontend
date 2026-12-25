@@ -73,12 +73,13 @@ export function AssignPermissionView({ roleId }: { roleId: string }) {
     });
   };
 
+
   return (
     <>
       <PageHeader
         title="Assign Permissions"
         description={`Choose what the ${roleName} role can view, create, edit and delete.`}
-        breadcrumbs={[{ label: "User" }, { label: "Roles", href: "/role" }, { label: roleName }]}
+        breadcrumbs={[{ label: "User" }, { label: "Roles", href: "/roles" }, { label: roleName }]}
         actions={
           <>
             <Button variant="outline" disabled={!dirty || saving} onClick={() => setGranted(baseline)}>

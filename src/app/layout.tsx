@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import { ThemeProvider, themeInitScript } from "@/components/providers/theme-provider";
+import { ThemeProvider } from "@/components/providers/theme-provider";
+import { settingsInitScript } from "@/lib/settings/defaults";
 import { ToastProvider } from "@/components/providers/toast-provider";
 import { ViewerProvider } from "@/components/providers/viewer-provider";
 import "./globals.css";
@@ -19,7 +20,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} h-full`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: settingsInitScript }} />
       </head>
       <body className="min-h-full">
         <ThemeProvider>

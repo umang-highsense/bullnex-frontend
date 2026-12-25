@@ -57,6 +57,7 @@ function OptionList({
   onPick,
   multiple,
   header,
+  loading,
 }: {
   options: Option[];
   searchable: boolean;
@@ -64,6 +65,7 @@ function OptionList({
   onPick: (o: Option) => void;
   multiple?: boolean;
   header?: React.ReactNode;
+  loading?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
@@ -147,7 +149,15 @@ function OptionList({
             </li>
           );
         })}
-        {filtered.length === 0 && <li className="px-2.5 py-6 text-center text-sm text-muted">No results for “{query}”</li>}
+        {filtered.length === 0 &&
+          (loading ? (
+            <li className="flex items-center justify-center gap-2 px-2.5 py-6 text-sm text-muted">
+              <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />
+              Loading...
+            </li>
+          ) : (
+            <li className="px-2.5 py-6 text-center text-sm text-muted">{query ? `No results for “${query}”` : "No options"}</li>
+          ))}
       </ul>
     </div>
   );
@@ -176,6 +186,10 @@ export interface SelectProps {
   "aria-label"?: string;
   /** Give this field first focus inside a Modal / form. */
   "data-autofocus"?: boolean;
+  /** Called each time the list opens (e.g. load the options only when first needed). */
+  onOpen?: () => void;
+  /** Options are being loaded: shows a spinner in the list. */
+  loading?: boolean;
 }
 
 /**
@@ -198,8 +212,16 @@ export function Select({
   className,
   "aria-label": ariaLabel,
   "data-autofocus": autoFocusField,
+  onOpen,
+  loading,
 }: SelectProps) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(false);
+  const setOpen = (next: boolean | ((o: boolean) => boolean)) =>
+    setOpenState((o) => {
+      const v = typeof next === "function" ? next(o) : next;
+      if (v && !o) queueMicrotask(() => onOpen?.());
+      return v;
+    });
   const [inner, setInner] = useState(defaultValue ?? "");
   const current = value ?? inner;
   const anchorRef = useRef<HTMLButtonElement>(null);
@@ -257,6 +279,7 @@ export function Select({
           options={opts}
           searchable={searchable ?? opts.length >= SEARCH_THRESHOLD}
           isSelected={(v) => v === current}
+          loading={loading}
           onPick={(o) => {
             set(o.value);
             setOpen(false);

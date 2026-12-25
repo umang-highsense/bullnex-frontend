@@ -1,18 +1,38 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { ArrowRight, LogIn, ShieldCheck, TrendingDown, TrendingUp, User } from "lucide-react";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowRight, Clock, Lock, LogIn, TrendingDown, TrendingUp, User } from "lucide-react";
 import { Button, Checkbox, Field, Input, TradingChart, enterToNextField } from "@/components/ui";
 import { useToast } from "@/components/providers/toast-provider";
 import { Logo } from "@/components/layout/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { SCRIPTS } from "@/lib/mock/common";
+import { ApiError } from "@/lib/api/client";
+import { signIn } from "@/lib/api/auth";
 import { cn, formatAmount, formatPercent } from "@/lib/utils";
 import { PasswordInput } from "./form-bits";
 
 const quotes = ["NIFTY", "BANKNIFTY", "GOLD", "CRUDEOIL"].map((s) => SCRIPTS.find((x) => x.symbol === s)!).filter(Boolean);
 const nifty = SCRIPTS.find((s) => s.symbol === "NIFTY")!;
+
+/** Page to open after sign-in: the one the user was on when their session ended (same-site paths only). */
+function nextPath() {
+  const next = new URLSearchParams(window.location.search).get("next");
+  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/sign-in") ? next : "/";
+}
+
+/** Shown when the user was sent here because their session ended (any 401). */
+function SessionEndedNote() {
+  const expired = useSearchParams().get("expired") === "1";
+  if (!expired) return null;
+  return (
+    <p className="mt-6 flex animate-fade-in items-center gap-2 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-warning">
+      <Clock className="size-4 shrink-0" />
+      Your session has ended. Please sign in again.
+    </p>
+  );
+}
 
 export function LoginView() {
   const router = useRouter();
@@ -22,21 +42,28 @@ export function LoginView() {
   const [remember, setRemember] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [authError, setAuthError] = useState("");
 
   const errors = {
     code: !code.trim() ? "Enter your account code" : undefined,
     password: !password ? "Enter your password" : undefined,
   };
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
-    if (errors.code || errors.password) return;
+    setAuthError("");
+    if (errors.code || errors.password || loading) return;
     setLoading(true);
-    window.setTimeout(() => {
-      toast({ title: "Welcome back", description: `Signed in as ${code.trim().toUpperCase()}${remember ? " · remembered on this device" : ""}` });
-      router.push("/");
-    }, 700);
+    try {
+      const user = await signIn(code.trim(), password, remember);
+      toast({ title: "Welcome back", description: `Signed in as ${user.account_code}${remember ? " · remembered on this device" : ""}` });
+      router.push(nextPath());
+    } catch (err) {
+      const status = err instanceof ApiError ? err.status : 0;
+      setAuthError(status === 400 || status === 401 ? "Invalid account code or password" : err instanceof ApiError ? err.message : "Sign in failed. Please try again.");
+      setLoading(false);
+    }
   };
 
   return (
@@ -52,6 +79,9 @@ export function LoginView() {
           <div className="w-full max-w-sm animate-rise-in">
             <h1 className="text-2xl font-semibold tracking-tight text-fg sm:text-3xl">Sign in</h1>
             <p className="mt-2 text-sm text-muted">Welcome back. Enter your account code and password to continue.</p>
+            <Suspense fallback={null}>
+              <SessionEndedNote />
+            </Suspense>
 
             <form onSubmit={submit} onKeyDown={enterToNextField} noValidate className="mt-8 space-y-5">
               <Field label="Account Code" required error={submitted ? errors.code : undefined}>
@@ -69,6 +99,7 @@ export function LoginView() {
               </Field>
               <Field label="Password" required error={submitted ? errors.password : undefined}>
                 <PasswordInput
+                  leftIcon={<Lock />}
                   placeholder="Password"
                   autoComplete="current-password"
                   value={password}
@@ -77,27 +108,17 @@ export function LoginView() {
                   className="h-11"
                 />
               </Field>
-              <div className="flex items-center justify-between gap-3">
-                <Checkbox label="Remember me" checked={remember} onCheckedChange={setRemember} />
-                <button
-                  type="button"
-                  onClick={() => toast({ title: "Contact your master", description: "Your upline can reset your password", tone: "info" })}
-                  className="text-sm font-medium text-primary hover:underline"
-                >
-                  Forgot password?
-                </button>
-              </div>
+              <Checkbox label="Remember me" checked={remember} onCheckedChange={setRemember} />
+              {authError && (
+                <p role="alert" className="animate-fade-in rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
+                  {authError}
+                </p>
+              )}
               <Button type="submit" size="lg" className="w-full" loading={loading}>
                 {!loading && <LogIn />}
                 {loading ? "Signing in..." : "Sign In"}
               </Button>
             </form>
-
-            <p className="mt-6 flex gap-2 rounded-lg bg-subtle p-3 text-xs text-muted">
-              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-faint" />
-              No real money involved. This is a virtual trading application for exchanging views on markets, for training
-              purposes only. Terms &amp; Conditions apply.
-            </p>
           </div>
         </div>
 

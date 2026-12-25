@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toOptions, type OptionsInput } from "./select";
@@ -162,7 +162,7 @@ export function Switch({
       type="button"
       role="switch"
       aria-checked={checked}
-      aria-label={typeof label === "string" ? label : ariaLabel}
+      aria-label={ariaLabel}
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
@@ -181,20 +181,21 @@ export function Switch({
     </button>
   );
   if (!label && !description) return <span className={className}>{control}</span>;
+  // A <label> around the switch makes the whole row toggle it (and names the switch for screen readers).
   return (
-    <div className={cn("flex items-center justify-between gap-4", className)}>
-      <div className="min-w-0">
-        {label && <p className="text-sm font-medium text-fg">{label}</p>}
-        {description && <p className="text-xs text-muted">{description}</p>}
-      </div>
+    <label className={cn("flex select-none items-center justify-between gap-4", disabled ? "cursor-not-allowed" : "cursor-pointer", className)}>
+      <span className="block min-w-0">
+        {label && <span className="block text-sm font-medium text-fg">{label}</span>}
+        {description && <span className="block text-xs text-muted">{description}</span>}
+      </span>
       {control}
-    </div>
+    </label>
   );
 }
 
 /* ---------------- Segmented control ---------------- */
 
-/** Compact toggle between 2-4 values: Buy/Sell, Credit/Debit, Cr/Dr... */
+/** Compact toggle between 2-4 values: Buy/Sell, Credit/Debit, Cr/Dr... A pill slides to the active option; ←/→ move it. */
 export function SegmentedControl({
   options,
   value,
@@ -202,6 +203,8 @@ export function SegmentedControl({
   tones,
   className,
   size = "md",
+  block,
+  "aria-label": ariaLabel,
 }: {
   options: OptionsInput;
   value: string;
@@ -210,33 +213,62 @@ export function SegmentedControl({
   tones?: Record<string, "primary" | "success" | "danger">;
   className?: string;
   size?: "sm" | "md";
+  /** Stretch to the full width, options sharing it equally. */
+  block?: boolean;
+  "aria-label"?: string;
 }) {
-  const active = {
-    primary: "bg-primary text-primary-fg",
-    success: "bg-success text-white",
-    danger: "bg-danger text-white",
+  const opts = toOptions(options);
+  const index = Math.max(0, opts.findIndex((o) => o.value === value));
+  const tone = tones?.[opts[index]?.value] ?? "primary";
+  const pill = { primary: "bg-primary", success: "bg-success", danger: "bg-danger" };
+  const text = { primary: "text-primary-fg", success: "text-white", danger: "text-white" };
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = (index + step + opts.length) % opts.length;
+    onChange(opts[next].value);
+    refs.current[next]?.focus();
   };
+
   return (
     <div
+      role="radiogroup"
+      aria-label={ariaLabel}
+      onKeyDown={onKeyDown}
       className={cn(
-        "inline-flex rounded-lg border border-line bg-subtle p-0.5",
+        // 1fr (min auto) columns: equal widths that never shrink below the label.
+        "relative isolate grid grid-flow-col rounded-lg border border-line bg-subtle p-0.5 [grid-auto-columns:1fr]",
+        block ? "w-full" : "inline-grid shrink-0",
         size === "sm" ? "text-xs" : "text-sm",
         className,
       )}
     >
-      {toOptions(options).map((o) => {
-        const isActive = value === o.value;
+      {/* Sliding pill: options share the width equally, so its position is the index. */}
+      <span
+        aria-hidden
+        className={cn("absolute inset-y-0.5 left-0.5 -z-10 rounded-md shadow-sm transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none", pill[tone])}
+        style={{ width: `calc((100% - 4px) / ${opts.length})`, transform: `translateX(${index * 100}%)` }}
+      />
+      {opts.map((o, i) => {
+        const isActive = i === index;
         return (
           <button
             key={o.value}
+            ref={(el) => {
+              refs.current[i] = el;
+            }}
             type="button"
+            role="radio"
+            aria-checked={isActive}
+            tabIndex={isActive ? 0 : -1}
             onClick={() => onChange(o.value)}
             className={cn(
-              "flex-1 rounded-md font-medium transition-colors",
+              "whitespace-nowrap rounded-md font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               size === "sm" ? "px-2.5 py-1" : "px-3.5 py-1.5",
-              isActive
-                ? cn(active[tones?.[o.value] ?? "primary"], "shadow-sm")
-                : "text-muted hover:text-fg",
+              isActive ? text[tone] : "text-muted hover:text-fg",
             )}
           >
             {o.label}

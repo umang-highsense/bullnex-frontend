@@ -11,8 +11,9 @@ import { allAccounts } from "./users";
 
 export type TxnType = "CREDIT" | "DEBIT";
 export type BrokerageType = "FIX" | "PERCENTAGE" | "LOT";
-export type MarginType = "lot" | "amount";
+export type MarginType = "lot" | "amount" | "percentage";
 export type LqvType = "LOT" | "QTY" | "VALUE";
+export type TimeUnit = "sec" | "min" | "hr";
 
 export interface BrokerRow {
   id: string;
@@ -57,11 +58,15 @@ export interface SegmentSettings {
   /** Per broker row id (client accounts). */
   brokerCommissions: Record<string, BrokerCommission>;
   /* Margin */
+  /** This segment's share of the account's All Segment Main Margin. */
+  allocatedMargin: string;
   marginType: MarginType;
   marginValue: string;
   freeSpace: string;
   scriptLimits: ScriptLimitRow[];
   /* Other */
+  orderLimitMin: string;
+  orderLimitMax: string;
   minRateScriptBlock: string;
   scriptAccess: "allow" | "block";
   scripts: string[];
@@ -79,9 +84,9 @@ export const USER_TOGGLES = [
   { key: "applyAutoSquare", label: "Apply auto square", description: "Auto square-off when M2M limits are hit" },
   { key: "bandScriptAllow", label: "Band script allow", description: "Allow trading in band-limited scripts" },
   { key: "newExpiryNotWork", label: "New expiry not work", description: "Block trading in newly listed expiries" },
+  { key: "onlyPositionSquareoff", label: "Only position square-off", description: "User may only close existing positions" },
   { key: "rolloverInSquareMode", label: "Rollover when account in square mode", description: "Permit rollover while in square-off mode" },
   { key: "btstStbt", label: "BTST / STBT enable", description: "Allow carry-forward with today / tomorrow square times" },
-  { key: "onlyPositionSquareoff", label: "Only position square-off", description: "User may only close existing positions" },
 ] as const;
 
 export type UserToggleKey = (typeof USER_TOGGLES)[number]["key"];
@@ -92,18 +97,17 @@ export interface AccountFormValues {
   name: string;
   password: string;
   /** Password set by "Reset password" in the user list. */
-  defaultPassword: string;
   myPartnership: string;
   downlinePartnership: string;
   txnType: TxnType;
   openingBalance: string;
   notes: string;
   accountLimit: string;
+  /** Broker only: partnership % used by default when this broker is linked to a client (1–100). */
+  defaultPartnership: string;
   marketAccess: Segment[];
 
   toggles: Record<UserToggleKey, boolean>;
-  orderLimitMin: string;
-  orderLimitMax: string;
   alertPct: string;
   beepPct: string;
   m2mLoss: string;
@@ -112,6 +116,8 @@ export interface AccountFormValues {
   todayTime: string;
   tomorrowTime: string;
   tradeSquareTime: string;
+  /** Unit of tradeSquareTime. */
+  tradeSquareUnit: TimeUnit;
   userMarketAccess: Segment[];
   segmentMargin: string;
 
@@ -134,7 +140,7 @@ export const newScriptLimitRow = (id = rowId("s")): ScriptLimitRow => ({
   strike: "",
 });
 
-export function defaultSegmentSettings(seg: Segment): SegmentSettings {
+export function defaultSegmentSettings(): SegmentSettings {
   return {
     brokerageType: "FIX",
     deliveryComm: "",
@@ -142,12 +148,15 @@ export function defaultSegmentSettings(seg: Segment): SegmentSettings {
     minPercentBrokerage: "",
     minLotBrokerage: "",
     minTypeBrokerage: "",
-    commissions: [newCommissionRow(`${seg}-c0`)],
+    commissions: [],
     brokerCommissions: {},
+    allocatedMargin: "0",
     marginType: "lot",
     marginValue: "",
-    freeSpace: "143998900",
-    scriptLimits: [newScriptLimitRow(`${seg}-s0`)],
+    freeSpace: "0",
+    scriptLimits: [],
+    orderLimitMin: "",
+    orderLimitMax: "",
     minRateScriptBlock: "30",
     scriptAccess: "allow",
     scripts: [],
@@ -165,13 +174,13 @@ export function emptyAccountForm(type: AccountType | "" = ""): AccountFormValues
     code: "",
     name: "",
     password: "",
-    defaultPassword: "",
     myPartnership: "",
     downlinePartnership: "",
     txnType: "CREDIT",
     openingBalance: "0",
     notes: "",
     accountLimit: "",
+    defaultPartnership: "",
     marketAccess: [],
     toggles: {
       orderBetweenHighLow: true,
@@ -184,8 +193,6 @@ export function emptyAccountForm(type: AccountType | "" = ""): AccountFormValues
       btstStbt: false,
       onlyPositionSquareoff: false,
     },
-    orderLimitMin: "",
-    orderLimitMax: "",
     alertPct: "",
     beepPct: "",
     m2mLoss: "",
@@ -194,10 +201,11 @@ export function emptyAccountForm(type: AccountType | "" = ""): AccountFormValues
     todayTime: "12:00",
     tomorrowTime: "15:00",
     tradeSquareTime: "",
+    tradeSquareUnit: "sec",
     userMarketAccess: [],
     segmentMargin: "",
     brokers: [{ id: "broker-0", broker: "", partnership: "", active: false }],
-    segments: Object.fromEntries(SEGMENTS.map((s) => [s, defaultSegmentSettings(s)])) as Record<Segment, SegmentSettings>,
+    segments: Object.fromEntries(SEGMENTS.map((s) => [s, defaultSegmentSettings()])) as Record<Segment, SegmentSettings>,
   };
 }
 
@@ -217,6 +225,8 @@ export function getAccountFormById(id: string): AccountFormValues | null {
     commissions: [{ id: "NSE-c0", script: "ALL", delivery: "0.03", intraday: "0.01" }],
     scriptLimits: [{ id: "NSE-s0", script: "ALL", lqv: "LOT", minOrder: "1", maxOrder: "50", positionLimit: "200", strike: "" }],
     scripts: ["NIFTY", "BANKNIFTY"],
+    orderLimitMin: "1",
+    orderLimitMax: "100",
   };
   segments.MCX = { ...segments.MCX, brokerageType: "LOT", deliveryComm: "150", intradayComm: "100", marginValue: "10" };
   const brokers: BrokerRow[] =
@@ -230,7 +240,6 @@ export function getAccountFormById(id: string): AccountFormValues | null {
     ...base,
     code: acc.loginId,
     name: acc.name,
-    defaultPassword: acc.defaultPassword,
     myPartnership: acc.type === "Client" ? "" : "10",
     downlinePartnership: acc.type === "Client" ? "" : "90",
     txnType: n % 2 ? "CREDIT" : "DEBIT",
@@ -239,8 +248,6 @@ export function getAccountFormById(id: string): AccountFormValues | null {
     accountLimit: acc.type === "Client" || acc.type === "Broker" ? "" : String(acc.counts.client + 10),
     marketAccess: markets,
     toggles: { ...base.toggles, intradayAutoSquareUp: true, m2mLinkedWithLedger: n % 2 === 0, btstStbt: n % 3 === 0 },
-    orderLimitMin: "1",
-    orderLimitMax: "100",
     alertPct: "80",
     beepPct: "90",
     m2mLoss: "50000",
@@ -306,31 +313,23 @@ export const operatorLogs: OperatorLog[] = Array.from({ length: 22 }, (_, i) => 
 /* Roles & permissions                                                 */
 /* ------------------------------------------------------------------ */
 
+/** Fixed roles (same ids as the backend). Only the name can be edited; no create or delete. */
 export interface Role {
   id: string;
   name: string;
-  parentId: string | null;
+  slug: string;
+  level: number;
   users: number;
-  createdAt: string;
 }
 
-/** Core roles that can be chosen as a parent. */
-export const coreRoles: { id: string; name: string }[] = [
-  { id: "r-1", name: "Super Admin" },
-  { id: "r-2", name: "Admin" },
-  { id: "r-3", name: "Sub Admin" },
-  { id: "r-4", name: "Master" },
-];
-
 export const roles: Role[] = [
-  { id: "r-1", name: "Super Admin", parentId: null, users: 1, createdAt: "02 Jan 2026" },
-  { id: "r-2", name: "Admin", parentId: "r-1", users: 3, createdAt: "02 Jan 2026" },
-  { id: "r-3", name: "Sub Admin", parentId: "r-2", users: 6, createdAt: "14 Feb 2026" },
-  { id: "r-4", name: "Master", parentId: "r-3", users: 10, createdAt: "14 Feb 2026" },
-  { id: "r-5", name: "Risk Manager", parentId: "r-2", users: 2, createdAt: "03 Apr 2026" },
-  { id: "r-6", name: "Operator", parentId: "r-3", users: 5, createdAt: "21 May 2026" },
-  { id: "r-7", name: "Accounts Desk", parentId: "r-2", users: 0, createdAt: "09 Aug 2026" },
-  { id: "r-8", name: "Read Only", parentId: "r-4", users: 0, createdAt: "30 Oct 2026" },
+  { id: "1", name: "Super Admin", slug: "super_admin", level: 1, users: 1 },
+  { id: "2", name: "Sub Admin", slug: "sub_admin", level: 2, users: 4 },
+  { id: "3", name: "Super Master", slug: "super_master", level: 3, users: 6 },
+  { id: "4", name: "Master", slug: "master", level: 4, users: 12 },
+  { id: "5", name: "Dealer", slug: "dealer", level: 5, users: 18 },
+  { id: "6", name: "Broker", slug: "broker", level: 6, users: 7 },
+  { id: "7", name: "Client", slug: "client", level: 7, users: 64 },
 ];
 
 export const PERMISSION_ACTIONS = ["view", "create", "edit", "delete"] as const;
@@ -432,7 +431,7 @@ export function getRolePermissions(roleId: string): string[] {
       }),
     ),
   );
-  return idx === 7 ? keys.filter((k) => k.endsWith(":view")) : keys;
+  return idx === roles.length - 1 ? keys.filter((k) => k.endsWith(":view")) : keys;
 }
 
 /* ------------------------------------------------------------------ */

@@ -20,6 +20,8 @@ export interface SegmentConfig {
   lqv: boolean;
   /** Script limit rows have a Strike field (options / international). */
   strike: boolean;
+  /** Currency sign shown in money fields (international segments). */
+  currency?: string;
 }
 
 const fixPct: BrokerageType[] = ["FIX", "PERCENTAGE"];
@@ -33,7 +35,7 @@ export const SEGMENT_CONFIG: Record<Segment, SegmentConfig> = {
     clientBrokerageTypes: fixPct,
     dealerBrokerageTypes: fixPct,
     dealerMinFields: true,
-    marginTypes: ["lot", "amount"],
+    marginTypes: ["lot", "amount", "percentage"],
     lqv: true,
     strike: false,
   },
@@ -86,6 +88,7 @@ export const SEGMENT_CONFIG: Record<Segment, SegmentConfig> = {
     marginTypes: ["lot"],
     lqv: false,
     strike: true,
+    currency: "$",
   },
   COMEX: {
     label: "COMEX",
@@ -96,6 +99,7 @@ export const SEGMENT_CONFIG: Record<Segment, SegmentConfig> = {
     marginTypes: ["lot"],
     lqv: false,
     strike: true,
+    currency: "$",
   },
   GLOBAL: {
     label: "GLOBAL",
@@ -106,6 +110,7 @@ export const SEGMENT_CONFIG: Record<Segment, SegmentConfig> = {
     marginTypes: ["lot"],
     lqv: false,
     strike: true,
+    currency: "$",
   },
 };
 
@@ -118,4 +123,5 @@ export const brokerageTypeLabel: Record<BrokerageType, string> = {
 export const marginTypeLabel: Record<MarginType, string> = {
   lot: "Lot",
   amount: "Amount",
+  percentage: "Percentage",
 };

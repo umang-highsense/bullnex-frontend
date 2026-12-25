@@ -2,11 +2,10 @@
 
 import { Suspense, useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
 import { Header } from "./header";
 import { Sidebar } from "./sidebar";
 import { TickerBar } from "./ticker-bar";
-import { SidebarProvider, useSidebar } from "./sidebar-context";
+import { SidebarProvider } from "./sidebar-context";
 
 /** Page-level initial focus: the field marked data-autofocus (desktop only). */
 function FocusOnNavigate() {
@@ -23,17 +22,10 @@ function FocusOnNavigate() {
 
 /** Same-size frame shown while the sidebar streams in on request-time routes ([id] pages). */
 function SidebarPlaceholder() {
-  const { collapsed } = useSidebar();
-  return (
-    <div
-      aria-hidden
-      className={cn("fixed inset-y-0 left-0 z-50 hidden border-r border-line bg-surface lg:block", collapsed ? "w-20" : "w-[272px]")}
-    />
-  );
+  return <div aria-hidden className="app-sidebar fixed inset-y-0 left-0 z-50 hidden w-[var(--sidebar-w)] border-r border-line bg-surface lg:block" />;
 }
 
 function ShellContent({ children }: { children: React.ReactNode }) {
-  const { collapsed } = useSidebar();
   return (
     <div className="min-h-screen">
       <a
@@ -49,10 +41,11 @@ function ShellContent({ children }: { children: React.ReactNode }) {
       <Suspense fallback={null}>
         <FocusOnNavigate />
       </Suspense>
-      <div className={cn("transition-[padding] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]", collapsed ? "lg:pl-20" : "lg:pl-[272px]")}>
+      {/* Left padding comes from the saved layout (CSS vars on <html>), so it is right before hydration. */}
+      <div className="transition-[padding] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:pl-[var(--shell-pl)]">
         <Header />
         <TickerBar />
-        <main id="main" tabIndex={-1} className="mx-auto outline-none w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:py-8">{children}</main>
+        <main id="main" tabIndex={-1} className="app-main mx-auto w-full max-w-[1600px] px-4 py-6 outline-none transition-[max-width] duration-300 sm:px-6 lg:py-8">{children}</main>
       </div>
     </div>
   );

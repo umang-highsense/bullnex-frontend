@@ -63,3 +63,28 @@ export function FormGrid({
   }[cols];
   return <div className={cn("grid gap-4", colClass, className)}>{children}</div>;
 }
+
+export interface FloatingFieldProps {
+  label: React.ReactNode;
+  required?: boolean;
+  hint?: React.ReactNode;
+  error?: React.ReactNode;
+  className?: string;
+  children: React.ReactNode;
+}
+
+/** Outlined field with its label on the top border (styles: .float-field in globals.css). */
+export function FloatingField({ label, required, hint, error, className, children }: FloatingFieldProps) {
+  return (
+    <div className={cn("min-w-0", className)}>
+      <div className="float-field" data-invalid={error ? true : undefined}>
+        {children}
+        <span className="float-label" aria-hidden>
+          {label}
+          {required && <span className="ml-0.5 text-danger">*</span>}
+        </span>
+      </div>
+      {error ? <p className="mt-1.5 text-xs text-danger">{error}</p> : hint ? <p className="mt-1.5 text-xs text-muted">{hint}</p> : null}
+    </div>
+  );
+}

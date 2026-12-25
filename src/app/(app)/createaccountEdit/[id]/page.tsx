@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { AccountFormView } from "@/components/features/account/account-form-view";
+import { CreateAccountView } from "@/components/features/account/create-account-view";
 import { LoadingState } from "@/components/ui/states";
 import { getAccountFormById } from "@/lib/mock/accounts";
 
@@ -13,7 +13,7 @@ async function EditAccount({ params }: { params: Params }) {
   const { id } = await params;
   const values = getAccountFormById(decodeURIComponent(id));
   if (!values) notFound();
-  return <AccountFormView mode="edit" initialValues={values} accountId={id} />;
+  return <CreateAccountView mode="edit" initialValues={values} accountId={id} />;
 }
 
 export default function EditAccountPage({ params }: { params: Params }) {

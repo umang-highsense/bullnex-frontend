@@ -93,7 +93,7 @@ export function OperatorUserView() {
         description="Logins and actions performed by operators on client accounts."
         breadcrumbs={[{ label: "Log" }, { label: "Operator User Log" }]}
         actions={
-          <ButtonLink href="/createaccount">
+          <ButtonLink href="/create-account">
             <Plus />
             Add Account
           </ButtonLink>

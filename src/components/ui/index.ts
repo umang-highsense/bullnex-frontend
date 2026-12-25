@@ -9,6 +9,7 @@ export * from "./choice";
 export * from "./card";
 export * from "./badge";
 export * from "./modal";
+export * from "./drawer";
 export * from "./tabs";
 export * from "./states";
 export * from "./dropdown-menu";

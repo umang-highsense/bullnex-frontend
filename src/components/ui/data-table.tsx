@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Checkbox } from "./choice";
@@ -22,6 +22,25 @@ export interface Column<T> {
   className?: string;
   headerClassName?: string;
 }
+
+export type SortState = { key: string; dir: "asc" | "desc" } | null;
+
+/** Server mode: search, sort and pagination happen in the API; the table only shows `data` (one page). */
+export interface ServerTable {
+  total: number;
+  page: number;
+  limit: number;
+  search: string;
+  sort?: SortState;
+  /** Changes when filters change, so the rows animate in again. */
+  filtersKey?: string;
+  onSearch: (search: string) => void;
+  onPage: (page: number) => void;
+  onLimit: (limit: number) => void;
+  onSort?: (sort: SortState) => void;
+}
+
+const SEARCH_DEBOUNCE_MS = 350;
 
 export interface DataTableProps<T> {
   columns: Column<T>[];
@@ -62,9 +81,12 @@ export interface DataTableProps<T> {
    */
   loading?: boolean | "skeleton";
   className?: string;
+  /** Search, sort and pagination in the API (see ServerTable). */
+  server?: ServerTable;
 }
 
 const alignClass = { left: "text-left", center: "text-center", right: "text-right" };
+const SERVER_PAGE_SIZES = [5, 10, 25, 50, 100];
 
 function readValue<T>(row: T, col: Column<T>): string | number {
   if (col.accessor) return col.accessor(row);
@@ -94,15 +116,28 @@ export function DataTable<T>({
   bare,
   loading,
   className,
+  server,
 }: DataTableProps<T>) {
   const skeleton = loading === "skeleton";
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<{ key: string; dir: "asc" | "desc" } | null>(null);
+  const [query, setQuery] = useState(server?.search ?? "");
+  const [localSort, setLocalSort] = useState<SortState>(null);
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(pageSize || data.length || 10);
+  const [localPerPage, setPerPage] = useState(pageSize || data.length || 10);
+  const sort = server ? (server.sort ?? null) : localSort;
+  const perPage = server ? server.limit : localPerPage;
+
+  // Server mode: send the search to the API once typing pauses.
+  const onServerSearch = server?.onSearch;
+  const serverSearch = server?.search;
+  useEffect(() => {
+    if (!onServerSearch || query.trim() === (serverSearch ?? "")) return;
+    const t = window.setTimeout(() => onServerSearch(query.trim()), SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(t);
+  }, [query, onServerSearch, serverSearch]);
 
   const filtered = useMemo(() => {
     let rows = data;
+    if (server) return rows;
     if (query) {
       const q = query.toLowerCase();
       rows = rows.filter((r) => columns.some((c) => String(readValue(r, c)).toLowerCase().includes(q)));
@@ -122,20 +157,22 @@ export function DataTable<T>({
       }
     }
     return rows;
-  }, [data, columns, query, sort]);
+  }, [data, columns, query, sort, server]);
 
-  const paginated = pageSize !== false;
-  const totalPages = paginated ? Math.max(1, Math.ceil(filtered.length / perPage)) : 1;
-  const current = Math.min(page, totalPages);
-  const visible = paginated ? filtered.slice((current - 1) * perPage, current * perPage) : filtered;
+  const paginated = !!server || pageSize !== false;
+  const total = server ? server.total : filtered.length;
+  const totalPages = paginated ? Math.max(1, Math.ceil(total / perPage)) : 1;
+  const current = server ? server.page : Math.min(page, totalPages);
+  const visible = server ? data : paginated ? filtered.slice((current - 1) * perPage, current * perPage) : filtered;
+  const goToPage = (p: number) => (server ? server.onPage(p) : setPage(p));
 
   const visibleKeys = visible.map((r, i) => rowKey(r, i));
   const allVisibleSelected = visibleKeys.length > 0 && visibleKeys.every((k) => selected.includes(k));
 
   function toggleSort(key: string) {
-    setSort((s) =>
-      !s || s.key !== key ? { key, dir: "asc" } : s.dir === "asc" ? { key, dir: "desc" } : null,
-    );
+    const next: SortState = !sort || sort.key !== key ? { key, dir: "asc" } : sort.dir === "asc" ? { key, dir: "desc" } : null;
+    if (server) server.onSort?.(next);
+    else setLocalSort(next);
   }
 
   const showToolbar = title || description || actions || searchable;
@@ -157,7 +194,7 @@ export function DataTable<T>({
                   value={query}
                   onChange={(e) => {
                     setQuery(e.target.value);
-                    setPage(1);
+                    if (!server) setPage(1);
                   }}
                   placeholder={searchPlaceholder}
                   leftIcon={<Search />}
@@ -230,8 +267,12 @@ export function DataTable<T>({
           </thead>
           <tbody
             hidden={skeleton}
-            key={`${current}-${perPage}-${query}`}
-            className={cn("animate-fade-in divide-y divide-line transition-opacity duration-200", loading && !skeleton && visible.length > 0 && "opacity-50")}
+            key={server ? `${current}-${perPage}-${server.search}-${sort?.key}-${sort?.dir}-${server.filtersKey ?? ""}` : `${current}-${perPage}-${query}`}
+            className={cn(
+              "divide-y divide-line transition-[opacity,filter] duration-200",
+              server ? "animate-rise-in" : "animate-fade-in",
+              loading && !skeleton && visible.length > 0 && (server ? "opacity-30 blur-[1px]" : "opacity-50"),
+            )}
           >
             {visible.map((row, i) => {
               const key = rowKey(row, i);
@@ -274,18 +315,18 @@ export function DataTable<T>({
               );
             })}
           </tbody>
-          {footer && filtered.length > 0 && !skeleton && (
+          {footer && total > 0 && !skeleton && (
             <tfoot className="border-t-2 border-line bg-subtle/70 font-semibold">{footer(filtered)}</tfoot>
           )}
         </table>
-        {loading && (skeleton || filtered.length === 0) && (
+        {loading && (skeleton || visible.length === 0) && (
           <TableSkeleton rows={Math.max(3, Math.min(perPage, visible.length || 5, 8))} cols={Math.min(columns.length, 6)} />
         )}
-        {!loading && filtered.length === 0 && <EmptyState title={emptyTitle} description={emptyDescription} />}
+        {!loading && visible.length === 0 && <EmptyState title={emptyTitle} description={emptyDescription} />}
         {loading && !skeleton && visible.length > 0 && <LoadingOverlay show className="bg-transparent backdrop-blur-0" />}
       </div>
 
-      {paginated && filtered.length > 0 && (
+      {paginated && total > 0 && (
         <div className="flex flex-col gap-3 border-t border-line px-4 py-3 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="flex items-center gap-2">
             <span>Show</span>
@@ -293,18 +334,21 @@ export function DataTable<T>({
               size="sm"
               className="w-[72px]"
               aria-label="Rows per page"
-              options={pageSizeOptions.map(String)}
+              options={(server ? SERVER_PAGE_SIZES : pageSizeOptions).map(String)}
               value={String(perPage)}
               onChange={(v) => {
-                setPerPage(Number(v));
-                setPage(1);
+                if (server) server.onLimit(Number(v));
+                else {
+                  setPerPage(Number(v));
+                  setPage(1);
+                }
               }}
             />
             <span className="tabular-nums">
-              {(current - 1) * perPage + 1}–{Math.min(current * perPage, filtered.length)} of {filtered.length}
+              {(current - 1) * perPage + 1}–{Math.min(current * perPage, total)} of {total}
             </span>
           </div>
-          <Pagination page={current} totalPages={totalPages} onPage={setPage} />
+          <Pagination page={current} totalPages={totalPages} onPage={goToPage} />
         </div>
       )}
     </>

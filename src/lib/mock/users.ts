@@ -30,6 +30,17 @@ export const CREATABLE_BY: Record<ViewerRole, AccountType[]> = {
   Broker: [],
 };
 
+/** Short code for a role / account type, e.g. "Created under ADMIN001 (SA)". */
+export const ROLE_SHORT: Record<ViewerRole | AccountType, string> = {
+  "Super Admin": "SA",
+  "Sub Admin": "SA",
+  "Super Master": "SM",
+  Master: "M",
+  Dealer: "D",
+  Broker: "B",
+  Client: "C",
+};
+
 /** Display name for an account type or role. */
 export const typeLabel = (t: AccountType | "Super Admin") => t;
 

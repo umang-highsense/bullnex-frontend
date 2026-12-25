@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Off: in development React would otherwise run every page's effects twice (each API called twice, first one cancelled).
+  reactStrictMode: false,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

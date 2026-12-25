@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 import {
   Bell,
-  Check,
   ChevronDown,
   KeyRound,
   LogOut,
@@ -13,14 +12,15 @@ import {
   Search,
   Siren,
 } from "lucide-react";
+import { signOut, useAuthUser, useIsClient } from "@/lib/api/auth";
 import { cn } from "@/lib/utils";
 import { useClickOutside } from "@/components/ui/select";
 import { ThemeToggle } from "./theme-toggle";
+import { ThemeSettingsButton } from "./theme-settings";
+import { TopNav } from "./top-nav";
+import { Logo } from "./logo";
 import { useSidebar } from "./sidebar-context";
 import { Tooltip } from "@/components/ui/tooltip";
-import { useViewer } from "@/components/providers/viewer-provider";
-import { useToast } from "@/components/providers/toast-provider";
-import { VIEWER_ROLES } from "@/lib/mock/users";
 
 const notifications = [
   { id: 1, title: "MTM alert: client C-1042 reached 80% loss", time: "2 min ago", unread: true },
@@ -32,33 +32,46 @@ export function Header() {
   const { setMobileOpen } = useSidebar();
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-surface/85 px-4 backdrop-blur-md sm:px-6">
-      <button
-        type="button"
-        onClick={() => setMobileOpen(true)}
-        className="flex size-10 items-center justify-center rounded-lg text-muted hover:bg-subtle hover:text-fg lg:hidden"
-        aria-label="Open menu"
-      >
-        <Menu className="size-5" />
-      </button>
+    <header className="sticky top-0 z-30 border-b border-line bg-surface/85 backdrop-blur-md">
+      <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
+        <button
+          type="button"
+          onClick={() => setMobileOpen(true)}
+          className="flex size-10 items-center justify-center rounded-lg text-muted hover:bg-subtle hover:text-fg lg:hidden"
+          aria-label="Open menu"
+        >
+          <Menu className="size-5" />
+        </button>
 
-      <div className="relative hidden max-w-md flex-1 md:block">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-        <input
-          type="search"
-          placeholder="Search clients, scripts, reports..."
-          className="h-10 w-full rounded-lg border border-line bg-subtle/60 pl-9 pr-3 text-sm text-fg placeholder:text-faint focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-ring"
-        />
+        {/* Horizontal layout: brand in the header (the sidebar is hidden on desktop). */}
+        <div className="only-horizontal shrink-0 pr-2">
+          <Link href="/" aria-label="Bullnex home">
+            <Logo />
+          </Link>
+        </div>
+
+        <div className="relative hidden max-w-md flex-1 md:block">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
+          <input
+            type="search"
+            placeholder="Search clients, scripts, reports..."
+            className="h-10 w-full rounded-lg border border-line bg-subtle/60 pl-9 pr-3 text-sm text-fg placeholder:text-faint focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-ring"
+          />
+        </div>
+
+        <div className="ml-auto flex items-center gap-2">
+          <span className="hidden items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-xs font-medium text-success sm:inline-flex">
+            <span className="size-1.5 animate-pulse rounded-full bg-current" />
+            Market Open
+          </span>
+          <ThemeToggle />
+          <ThemeSettingsButton />
+          <Notifications />
+          <UserMenu />
+        </div>
       </div>
-
-      <div className="ml-auto flex items-center gap-2">
-        <span className="hidden items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-xs font-medium text-success sm:inline-flex">
-          <span className="size-1.5 animate-pulse rounded-full bg-current" />
-          Market Open
-        </span>
-        <ThemeToggle />
-        <Notifications />
-        <UserMenu />
+      <div className="only-horizontal">
+        <TopNav />
       </div>
     </header>
   );
@@ -108,10 +121,13 @@ function Notifications() {
 }
 
 function UserMenu() {
-  const { viewer, setRole } = useViewer();
-  const toast = useToast();
+  const user = useAuthUser();
+  const isClient = useIsClient();
   const [open, setOpen] = useState(false);
-  const initials = viewer.name
+  // Signed-in user from the backend ("…" placeholder until the browser has read it).
+  const name = !isClient ? "…" : (user?.username ?? "Not signed in");
+  const subline = !isClient ? "…" : user ? `${user.account_code} · ${user.role_name ?? ""}` : "Sign in to continue";
+  const initials = name
     .split(" ")
     .map((p) => p[0])
     .slice(0, 2)
@@ -135,47 +151,16 @@ function UserMenu() {
           {initials}
         </span>
         <span className="hidden text-left leading-tight md:block">
-          <span className="block text-sm font-medium text-fg">{viewer.name}</span>
-          <span className="block text-xs text-muted">
-            {viewer.loginId} · {viewer.role}
-          </span>
+          <span className="block text-sm font-medium text-fg">{name}</span>
+          <span className="block text-xs text-muted">{subline}</span>
         </span>
         <ChevronDown className="hidden size-4 text-muted md:block" />
       </button>
       {open && (
         <div className="absolute right-0 z-50 mt-2 w-60 origin-top-right animate-pop-in rounded-xl border border-line bg-surface p-1 shadow-pop">
           <div className="border-b border-line px-3 py-2.5 md:hidden">
-            <p className="text-sm font-medium text-fg">{viewer.name}</p>
-            <p className="text-xs text-muted">
-              {viewer.loginId} · {viewer.role}
-            </p>
-          </div>
-          <div role="group" aria-label="View as (demo)" className="border-b border-line pb-1">
-            <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-faint">View as (demo)</p>
-            {VIEWER_ROLES.map((r) => {
-              const active = viewer.role === r;
-              return (
-                <button
-                  key={r}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={active}
-                  onClick={() => {
-                    setOpen(false);
-                    if (active) return;
-                    setRole(r);
-                    toast({ title: `Viewing as ${r}`, description: "Lists and reports now show this login's downline", tone: "info" });
-                  }}
-                  className={cn(
-                    "flex w-full items-center justify-between rounded-md px-3 py-1.5 text-sm transition-colors hover:bg-subtle",
-                    active ? "font-medium text-primary" : "text-fg",
-                  )}
-                >
-                  {r}
-                  {active && <Check className="size-4" />}
-                </button>
-              );
-            })}
+            <p className="text-sm font-medium text-fg">{name}</p>
+            <p className="text-xs text-muted">{subline}</p>
           </div>
           {links.map(({ name, href, icon: Icon }) => (
             <Link
@@ -190,7 +175,8 @@ function UserMenu() {
           ))}
           <div className="my-1 h-px bg-line" />
           <Link
-            href="/loginIn"
+            href="/sign-in"
+            onClick={signOut}
             className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm text-danger hover:bg-danger-soft"
           >
             <LogOut className="size-4" />

@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, useState } from "react";
-import { Eye, EyeOff, Plus, X } from "lucide-react";
+import { Eye, EyeOff, X } from "lucide-react";
 import { Button, Input, Tooltip, type InputProps } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
@@ -64,40 +64,3 @@ export function RemoveRowButton({ onClick, label, className }: { onClick: () => 
   );
 }
 
-/** Dashed "+ Add row" button under a repeater. */
-export function AddRowButton({
-  onClick,
-  children,
-  disabled,
-  className,
-}: {
-  onClick: () => void;
-  children: React.ReactNode;
-  disabled?: boolean;
-  className?: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={cn(
-        "flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong py-2 text-sm font-medium text-muted transition-colors hover:border-primary hover:bg-primary-soft hover:text-primary disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4",
-        className,
-      )}
-    >
-      <Plus />
-      {children}
-    </button>
-  );
-}
-
-/** Small uppercase heading inside a card body. */
-export function SubHeading({ children, action, className }: { children: React.ReactNode; action?: React.ReactNode; className?: string }) {
-  return (
-    <div className={cn("mb-3 flex items-center justify-between gap-3", className)}>
-      <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">{children}</h4>
-      {action}
-    </div>
-  );
-}

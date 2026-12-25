@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 import { ChevronDown, ChevronsLeft, LogOut, Search, X } from "lucide-react";
+import { signOut, useAuthUser, useIsClient } from "@/lib/api/auth";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
 import { isActivePath, navItems, navSections, type NavItem } from "./nav-config";
@@ -21,6 +22,8 @@ interface Flyout {
 export function Sidebar() {
   const pathname = usePathname();
   const { collapsed, toggleCollapsed, mobileOpen, setMobileOpen } = useSidebar();
+  const user = useAuthUser();
+  const isClient = useIsClient();
 
   const activeGroup = navItems.find((n) => n.children?.some((c) => isActivePath(pathname, c.href)))?.name;
   const [openGroup, setOpenGroup] = useState<string | undefined>(activeGroup);
@@ -112,10 +115,9 @@ export function Sidebar() {
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col border-r border-line bg-surface",
+          "app-sidebar fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col border-r border-line bg-surface lg:w-[var(--sidebar-w)]",
           "transition-[transform,width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
           mobileOpen ? "translate-x-0 shadow-pop" : "-translate-x-full lg:translate-x-0",
-          collapsed ? "lg:w-20" : "lg:w-[272px]",
         )}
         aria-label="Main navigation"
       >
@@ -230,19 +232,20 @@ export function Sidebar() {
         <div className="shrink-0 border-t border-line p-3">
           <div className={cn("flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-subtle", rail && "lg:justify-center lg:p-1")}>
             <span className="relative flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-sm font-semibold text-white">
-              SA
+              {(user?.role_name ?? user?.account_code ?? "?").split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase()}
               <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-surface bg-success" />
             </span>
             {!rail && (
               <>
                 <div className="min-w-0 flex-1 leading-tight">
-                  <p className="truncate text-sm font-semibold text-fg">Super Admin</p>
-                  <p className="truncate text-xs text-muted">ADMIN001</p>
+                  <p className="truncate text-sm font-semibold text-fg">{!isClient ? "…" : (user?.role_name ?? "Not signed in")}</p>
+                  <p className="truncate text-xs text-muted">{!isClient ? "…" : (user?.account_code ?? "—")}</p>
                 </div>
                 <ThemeToggle className="size-8 border-0" />
                 <Tooltip content="Sign out">
                   <Link
-                    href="/loginIn"
+                    href="/sign-in"
+                    onClick={signOut}
                     className="flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-danger-soft hover:text-danger"
                     aria-label="Sign out"
                   >
