@@ -204,7 +204,7 @@ export function emptyAccountForm(type: AccountType | "" = ""): AccountFormValues
     tradeSquareUnit: "sec",
     userMarketAccess: [],
     segmentMargin: "",
-    brokers: [{ id: "broker-0", broker: "", partnership: "", active: false }],
+    brokers: [{ id: "broker-0", broker: "", partnership: "", active: true }],
     segments: Object.fromEntries(SEGMENTS.map((s) => [s, defaultSegmentSettings()])) as Record<Segment, SegmentSettings>,
   };
 }

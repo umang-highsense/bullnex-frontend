@@ -76,7 +76,8 @@ export function ScriptSettings<R extends BaseRow>({ title, description, label, s
   );
 }
 
-function ScriptSettingsBody<R extends BaseRow>({
+/** The add form + added-scripts list on its own, for panels that hold more than script rows. */
+export function ScriptSettingsBody<R extends BaseRow>({
   scripts,
   fields,
   rows,

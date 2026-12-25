@@ -47,6 +47,11 @@ export const toPersonOptions = (list: PersonOption[]) =>
 
 export const masterOptions = toPersonOptions(MASTERS);
 export const brokerOptions = toPersonOptions(BROKERS);
+/** Mock: each broker's Default Partnership (set on the broker's own account), used to pre-fill a client's broker row. */
+export const brokerDefaultPartnership = (code: string) => {
+  const i = BROKERS.findIndex((b) => b.code === code);
+  return i < 0 ? "" : String(10 + (i % 4) * 5);
+};
 export const clientOptions = toPersonOptions(CLIENTS);
 
 export interface Script {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import {
   Bell,
   ChevronDown,
@@ -71,7 +71,10 @@ export function Header() {
         </div>
       </div>
       <div className="only-horizontal">
-        <TopNav />
+        {/* usePathname() is request-time data on dynamic routes, so the menu streams inside Suspense. Same-height placeholder: no layout shift. */}
+        <Suspense fallback={<div className="h-12 border-t border-line" aria-hidden />}>
+          <TopNav />
+        </Suspense>
       </div>
     </header>
   );
